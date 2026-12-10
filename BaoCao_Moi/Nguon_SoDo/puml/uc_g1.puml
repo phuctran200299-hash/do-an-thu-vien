@@ -1,0 +1,76 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+left to right direction
+actor "Khách" as K
+actor "Độc giả" as R
+actor "Nhân viên" as S
+actor "Quản trị viên" as A
+rectangle "G1. Quản lý tài khoản và xác thực" {
+  usecase "UC01 Đăng ký tài khoản" as U1
+  usecase "UC02 Đăng nhập / Đăng xuất" as U2
+  usecase "UC03 Quản lý hồ sơ cá nhân" as U3
+  usecase "Đổi mật khẩu" as U3b
+  usecase "UC04 Quản lý tài khoản\nvà phân quyền" as U4
+  usecase "Khoá / mở khoá tài khoản" as U4b
+}
+K -- U1
+R -- U2
+S -- U2
+A -- U2
+R -- U3
+S -- U3
+A -- U4
+U3b .> U3 : <<extend>>
+U4b .> U4 : <<extend>>
+@enduml

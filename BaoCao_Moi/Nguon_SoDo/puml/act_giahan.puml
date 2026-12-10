@@ -1,0 +1,82 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+|Độc giả|
+start
+:Chọn giao dịch đang mượn\nvà bấm "Gia hạn";
+|Hệ thống|
+:Đồng bộ trạng thái quá hạn;
+if (Giao dịch của chính độc giả?) then (Không)
+  :Từ chối (403);
+  stop
+else (Có)
+endif
+if (Trạng thái = Đang mượn?) then (Không)
+  :Từ chối: không gia hạn khi đã quá hạn;
+  stop
+else (Có)
+endif
+if (Số lần gia hạn < 1?) then (Không)
+  :Từ chối: hết lượt gia hạn;
+  stop
+else (Có)
+endif
+if (Có độc giả khác\nđang chờ đặt trước?) then (Có)
+  :Từ chối: sách đang có người đặt trước;
+  stop
+else (Không)
+endif
+:Cộng 7 ngày vào hạn trả,\ntăng số lần gia hạn;
+|Độc giả|
+:Xem hạn trả mới;
+stop
+@enduml

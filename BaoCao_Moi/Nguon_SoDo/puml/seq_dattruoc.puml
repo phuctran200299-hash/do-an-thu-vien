@@ -1,0 +1,75 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+autonumber
+actor "Độc giả A" as R1
+participant "ReactJS Client" as C
+participant "Laravel API" as API
+database "MySQL" as DB
+actor "Nhân viên" as NV
+R1 -> C : Xem sách đã hết, bấm "Đặt trước"
+C -> API : POST /api/reservations
+API -> DB : Kiểm tra không còn bản có thể mượn
+API -> DB : Tạo reservation (Đang chờ)
+API --> C : 201 Created + vị trí xếp hàng
+C --> R1 : Thông báo đặt trước thành công
+... Một thời gian sau ...
+NV -> API : PUT /api/borrow-requests/{id}/return
+API -> DB : Cộng lại số lượng
+API -> DB : Tìm reservation Đang chờ sớm nhất
+API -> DB : Chuyển reservation sang Sẵn sàng
+API --> NV : Trả sách thành công
+R1 -> C : Mở trang "Đặt trước của tôi"
+C -> API : GET /api/my-reservations
+API --> C : Trạng thái Sẵn sàng
+C --> R1 : Mời đến mượn ngay
+@enduml

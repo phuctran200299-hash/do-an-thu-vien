@@ -1,0 +1,159 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+hide circle
+skinparam linetype ortho
+entity "roles" as roles {
+  * id : bigint <<PK>>
+  --
+  name : varchar(50)
+}
+entity "users" as users {
+  * id : bigint <<PK>>
+  --
+  role_id : bigint <<FK>>
+  name : varchar(255)
+  email : varchar(255)
+}
+entity "categories" as categories {
+  * id : bigint <<PK>>
+  --
+  name : varchar(100)
+}
+entity "authors" as authors {
+  * id : bigint <<PK>>
+  --
+  name : varchar(150)
+}
+entity "books" as books {
+  * id : bigint <<PK>>
+  --
+  category_id : bigint <<FK>>
+  title : varchar(255)
+  status : varchar(30)
+}
+entity "book_author" as book_author {
+  * book_id : bigint <<PK>>
+  * author_id : bigint <<PK>>
+  --
+}
+entity "borrow_records" as borrow_records {
+  * id : bigint <<PK>>
+  --
+  user_id : bigint <<FK>>
+  book_id : bigint <<FK>>
+  confirmed_by : bigint <<FK>>
+  due_date : date
+  status : varchar(30)
+}
+entity "payments" as payments {
+  * id : bigint <<PK>>
+  --
+  borrow_record_id : bigint <<FK>>
+  user_id : bigint <<FK>>
+  amount : decimal(10,2)
+}
+entity "fines" as fines {
+  * id : bigint <<PK>>
+  --
+  borrow_record_id : bigint <<FK>>
+  amount : decimal(10,2)
+  status : varchar(20)
+}
+entity "favorites" as favorites {
+  * id : bigint <<PK>>
+  --
+  user_id : bigint <<FK>>
+  book_id : bigint <<FK>>
+}
+entity "reviews" as reviews {
+  * id : bigint <<PK>>
+  --
+  user_id : bigint <<FK>>
+  book_id : bigint <<FK>>
+  rating : tinyint
+}
+entity "reservations" as reservations {
+  * id : bigint <<PK>>
+  --
+  user_id : bigint <<FK>>
+  book_id : bigint <<FK>>
+  status : varchar(20)
+}
+entity "ai_recommendation_logs" as ai_recommendation_logs {
+  * id : bigint <<PK>>
+  --
+  user_id : bigint <<FK>>
+  book_id : bigint <<FK>>
+}
+
+roles ||--o{ users
+categories |o--o{ books
+books ||--o{ book_author
+authors ||--o{ book_author
+users ||--o{ borrow_records : mượn
+books ||--o{ borrow_records
+users |o--o{ borrow_records : xác nhận
+borrow_records ||--o{ payments
+users ||--o{ payments
+borrow_records ||--o{ fines
+users ||--o{ favorites
+books ||--o{ favorites
+users ||--o{ reviews
+books ||--o{ reviews
+users ||--o{ reservations
+books ||--o{ reservations
+users |o--o{ ai_recommendation_logs
+books |o--o{ ai_recommendation_logs
+
+@enduml

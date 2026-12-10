@@ -1,0 +1,72 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+autonumber
+actor "Độc giả" as R
+participant "ReactJS Client" as C
+participant "Laravel API" as API
+database "MySQL" as DB
+R -> C : Chọn sách đang mượn, bấm "Gia hạn"
+C -> API : PUT /api/borrow-requests/{id}/renew
+API -> DB : Kiểm tra trạng thái = Đang mượn
+API -> DB : Kiểm tra renewed_count < 1
+API -> DB : Kiểm tra có lượt đặt trước đang chờ
+alt Đủ điều kiện
+  API -> DB : due_date + 7 ngày, renewed_count + 1
+  DB --> API : OK
+  API --> C : 200 OK
+  C --> R : Hiển thị hạn trả mới
+else Không đủ điều kiện
+  API --> C : 422 kèm lý do
+  C --> R : Hiển thị thông báo lỗi
+end
+@enduml

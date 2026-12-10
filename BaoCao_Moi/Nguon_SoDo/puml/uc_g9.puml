@@ -1,0 +1,68 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+left to right direction
+actor "Nhân viên" as S
+actor "Quản trị viên" as A
+rectangle "G9. Hỗ trợ độc giả, thống kê và báo cáo" {
+  usecase "UC33 Tra cứu độc giả\nvà lịch sử mượn - trả" as U33
+  usecase "UC34 Thống kê và báo cáo" as U34
+  usecase "Thống kê doanh thu\nvà phí phạt" as U34a
+  usecase "Top sách, top thể loại,\nhoạt động AI" as U34b
+}
+S -- U33
+A -- U33
+A -- U34
+U34a .> U34 : <<extend>>
+U34b .> U34 : <<extend>>
+@enduml

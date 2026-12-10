@@ -1,0 +1,83 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+|Độc giả A|
+start
+:Mở sách đã hết và bấm "Đặt trước";
+|Hệ thống|
+if (Sách còn bản có thể mượn?) then (Có)
+  :Từ chối: hãy mượn ngay (422);
+  stop
+else (Không)
+endif
+if (Độc giả đã đặt trước\nsách này (Chờ/Sẵn sàng)?) then (Có)
+  :Từ chối: đã đặt trước (422);
+  stop
+else (Không)
+endif
+:Tạo lượt đặt trước (Đang chờ);
+:Tính vị trí xếp hàng theo FIFO;
+|Độc giả A|
+:Nhận vị trí xếp hàng;
+|Nhân viên|
+:Xác nhận trả sách của độc giả khác;
+|Hệ thống|
+:Cộng lại 1 bản sách;
+:Tìm lượt Đang chờ sớm nhất;
+:Chuyển sang Sẵn sàng (giữ bản sách);
+|Độc giả A|
+:Xem trạng thái "Sẵn sàng"\ntại trang Đặt trước của tôi;
+:Gửi yêu cầu mượn cuốn sách đã giữ;
+|Hệ thống|
+:Chuyển lượt đặt trước sang Hoàn tất;
+stop
+@enduml

@@ -1,0 +1,86 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+|Người dùng|
+start
+:Mở trang Đăng ký;
+:Nhập họ tên, email, mật khẩu,\nsố điện thoại, địa chỉ;
+|Hệ thống|
+if (Dữ liệu hợp lệ\nvà email chưa tồn tại?) then (Có)
+  :Băm mật khẩu (bcrypt);
+  :Tạo tài khoản vai trò "reader";
+  :Thông báo đăng ký thành công;
+else (Không)
+  :Trả lỗi 422 theo từng trường;
+  |Người dùng|
+  :Sửa thông tin và gửi lại;
+  stop
+endif
+|Người dùng|
+:Nhập email và mật khẩu đăng nhập;
+|Hệ thống|
+if (Thông tin đúng?) then (Có)
+  if (Tài khoản bị khoá?) then (Có)
+    :Từ chối đăng nhập (403);
+    stop
+  else (Không)
+    :Tạo access token (Sanctum);
+    :Trả token và thông tin vai trò;
+  endif
+else (Không)
+  :Báo "Email hoặc mật khẩu không đúng" (401);
+  stop
+endif
+|Người dùng|
+:Chuyển vào khu vực theo vai trò\n(Độc giả / Nhân viên / Admin);
+stop
+@enduml

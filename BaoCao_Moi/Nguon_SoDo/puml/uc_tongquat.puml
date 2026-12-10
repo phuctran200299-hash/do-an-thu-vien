@@ -1,0 +1,89 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+left to right direction
+actor "Khách" as K
+actor "Độc giả" as R
+actor "Nhân viên\nthư viện" as S
+actor "Quản trị viên" as A
+R -|> K
+A -|> S
+rectangle "Hệ thống quản lý thư viện sách thông minh" {
+  usecase "G1. Quản lý tài khoản\nvà xác thực" as G1
+  usecase "G2. Tra cứu sách" as G2
+  usecase "G3. Tìm kiếm và đề xuất\nbằng AI" as G3
+  usecase "G4. Mượn - trả sách" as G4
+  usecase "G5. Thanh toán\nvà phí phạt" as G5
+  usecase "G6. Đặt trước sách" as G6
+  usecase "G7. Yêu thích, đánh giá\nvà kiểm duyệt" as G7
+  usecase "G8. Quản lý danh mục sách" as G8
+  usecase "G9. Hỗ trợ độc giả,\nthống kê và báo cáo" as G9
+}
+K -- G1
+K -- G2
+K -- G3
+R -- G4
+R -- G5
+R -- G6
+R -- G7
+G4 -- S
+G5 -- S
+G6 -- S
+G8 -- S
+G9 -- S
+G1 -- A
+G3 -- A
+G7 -- A
+G8 -- A
+G9 -- A
+@enduml

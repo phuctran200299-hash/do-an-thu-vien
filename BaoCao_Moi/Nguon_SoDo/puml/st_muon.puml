@@ -1,0 +1,67 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+[*] --> ChoXacNhan : Độc giả gửi yêu cầu mượn
+ChoXacNhan --> DangMuon : Nhân viên xác nhận
+ChoXacNhan --> DaHuy : Nhân viên từ chối /\nĐộc giả huỷ
+DangMuon --> DaTra : Trả sách đúng hạn
+DangMuon --> QuaHan : Quá hạn trả
+QuaHan --> DaTra : Trả sách (kèm phí phạt)
+DaTra --> [*]
+DaHuy --> [*]
+state "Chờ xác nhận" as ChoXacNhan
+state "Đang mượn" as DangMuon
+state "Quá hạn" as QuaHan
+state "Đã trả" as DaTra
+state "Đã huỷ" as DaHuy
+@enduml

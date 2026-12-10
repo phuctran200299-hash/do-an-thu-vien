@@ -1,0 +1,80 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+rectangle "Presentation" as P {
+  [pages/ (public, reader, staff, admin)] as P1
+  [components/ (Layout, BookCard, ProtectedRoute...)] as P2
+  [context/AuthContext] as P3
+  [api/ (axios client)] as P4
+}
+rectangle "Application (Laravel)" as A {
+  [routes/api.php] as A1
+  [Middleware: auth:sanctum, CheckRole] as A2
+  [Controllers/Api/*] as A3
+  [Console/Commands (MarkOverdueBorrows)] as A4
+}
+rectangle "Domain / Data access" as M {
+  [Models: User, Book, BorrowRecord, Fine,\nPayment, Reservation, Review...] as M1
+  [Constants nghiệp vụ:\nstatus, MAX_RENEWALS, FINE_PER_DAY] as M2
+}
+database "MySQL" as DB
+P1 --> P4
+P2 --> P3
+P4 --> A1
+A1 --> A2
+A2 --> A3
+A3 --> M1
+A4 --> M1
+M1 --> M2
+M1 --> DB
+@enduml

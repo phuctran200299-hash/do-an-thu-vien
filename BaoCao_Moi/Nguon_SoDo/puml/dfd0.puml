@@ -1,0 +1,68 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+left to right direction
+rectangle "Khách" as K
+rectangle "Độc giả" as R
+rectangle "Nhân viên\nthư viện" as S
+rectangle "Quản trị viên" as A
+usecase "0\nHỆ THỐNG QUẢN LÝ\nTHƯ VIỆN SÁCH\nTHÔNG MINH" as P0
+K --> P0 : Thông tin đăng ký,\ntừ khoá tìm sách
+P0 --> K : Danh sách sách,\nkết quả đề xuất AI
+R --> P0 : Yêu cầu mượn, gia hạn,\nđặt trước, thanh toán, đánh giá
+P0 --> R : Trạng thái giao dịch,\nphí phạt, đề xuất cá nhân hoá
+S --> P0 : Xác nhận/từ chối mượn,\nxác nhận trả, thu phí phạt
+P0 --> S : Danh sách yêu cầu, quá hạn,\nhàng chờ đặt trước
+A --> P0 : Dữ liệu danh mục,\ntài khoản, kiểm duyệt
+P0 --> A : Thống kê, báo cáo,\nnhật ký AI
+@enduml

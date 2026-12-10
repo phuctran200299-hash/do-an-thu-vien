@@ -1,0 +1,96 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+|Độc giả|
+start
+:Tìm sách và gửi yêu cầu mượn;
+|Hệ thống|
+if (Có sách quá hạn chưa trả?) then (Có)
+  :Từ chối: trả sách quá hạn trước;
+  stop
+else (Không)
+endif
+if (Đã đủ 5 yêu cầu
+đang xử lý/đang mượn?) then (Có)
+  :Từ chối: đạt giới hạn mượn;
+  stop
+else (Không)
+endif
+if (Còn bản có thể mượn?) then (Không)
+  :Thông báo hết sách;
+  |Độc giả|
+  :Chọn đặt trước sách;
+  stop
+else (Có)
+endif
+|Hệ thống|
+if (Đã có yêu cầu mượn
+cùng sách đang xử lý?) then (Có)
+  :Từ chối: yêu cầu trùng;
+  stop
+else (Không)
+endif
+:Tạo yêu cầu mượn (Chờ xác nhận),
+hạn trả = hôm nay + 14 ngày;
+if (Sách có phí mượn?) then (Có)
+  :Tạo khoản thanh toán (pending);
+  |Độc giả|
+  :Thanh toán phí mượn;
+  |Hệ thống|
+  :Cập nhật thanh toán (paid);
+else (Không)
+endif
+|Nhân viên|
+:Nhận yêu cầu trong danh sách
+chờ xác nhận;
+stop
+@enduml

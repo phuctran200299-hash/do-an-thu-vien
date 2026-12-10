@@ -1,0 +1,80 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+left to right direction
+actor "Người dùng\n(Khách / Độc giả /\nNhân viên / Admin)" as U
+package "Tầng giao diện (Front-end)" {
+  component "ReactJS SPA\n(Vite, React Router,\nTailwind CSS)" as FE
+  component "Axios client\n(gắn Bearer token)" as AX
+}
+package "Tầng nghiệp vụ (Back-end Laravel)" {
+  component "Routes api.php" as RT
+  component "Middleware\nauth:sanctum, role" as MW
+  component "Controllers\n(15 controller)" as CT
+  component "Eloquent Models\n(12 model)" as MD
+  component "Module AI\nrule-based" as AI
+  component "Scheduler\nborrow:mark-overdue" as SC
+}
+package "Tầng dữ liệu" {
+  database "MySQL\nthuvien_db" as DB
+}
+U --> FE : HTTPS
+FE --> AX
+AX --> RT : REST/JSON
+RT --> MW
+MW --> CT
+CT --> MD
+CT --> AI
+MD --> DB
+SC --> MD
+@enduml

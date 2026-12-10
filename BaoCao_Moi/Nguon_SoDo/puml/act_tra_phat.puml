@@ -1,0 +1,83 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+|Độc giả|
+start
+:Mang sách đến quầy trả;
+|Nhân viên|
+:Chọn giao dịch và bấm "Xác nhận trả";
+|Hệ thống|
+:Đồng bộ trạng thái quá hạn;
+if (Trạng thái là Đang mượn\nhoặc Quá hạn?) then (Không)
+  :Báo lỗi 422;
+  stop
+else (Có)
+endif
+:Mở transaction;
+:Cộng lại 1 bản sách (khoá dòng);
+:Ghi ngày trả, chuyển sang Đã trả;
+if (Đã quá hạn?) then (Có)
+  :Số ngày trễ = max(1, hôm nay - hạn trả);
+  :Tạo phí phạt = số ngày x 3.000đ\n(trạng thái unpaid);
+else (Không)
+endif
+:Chuyển lượt đặt trước sớm nhất\n(nếu có) sang Sẵn sàng;
+|Nhân viên|
+if (Có phí phạt?) then (Có)
+  :Thu tiền phạt từ độc giả;
+  :Đánh dấu phí phạt đã thanh toán;
+else (Không)
+endif
+|Độc giả|
+:Nhận kết quả trả sách;
+stop
+@enduml

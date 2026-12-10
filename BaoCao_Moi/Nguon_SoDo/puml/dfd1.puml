@@ -1,0 +1,93 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+left to right direction
+rectangle "Khách" as K
+rectangle "Độc giả" as R
+rectangle "Nhân viên" as S
+rectangle "Quản trị viên" as A
+usecase "1\nQuản lý tài khoản\nvà xác thực" as P1
+usecase "2\nTra cứu và\nđề xuất AI" as P2
+usecase "3\nMượn - trả\nvà đặt trước" as P3
+usecase "4\nThanh toán\nvà phí phạt" as P4
+usecase "5\nQuản lý danh mục\nsách" as P5
+usecase "6\nThống kê\nvà kiểm duyệt" as P6
+database "D1 Người dùng,\nvai trò" as D1
+database "D2 Sách, tác giả,\nthể loại" as D2
+database "D3 Giao dịch mượn,\nđặt trước" as D3
+database "D4 Thanh toán,\nphí phạt" as D4
+database "D5 Yêu thích, đánh giá,\nnhật ký AI" as D5
+K --> P1 : Thông tin đăng ký
+R --> P1 : Đăng nhập, hồ sơ
+A --> P1 : Quản lý tài khoản
+P1 <--> D1
+K --> P2 : Từ khoá
+R --> P2 : Câu hỏi, yêu thích, đánh giá
+P2 <--> D2
+P2 <--> D5
+R --> P3 : Yêu cầu mượn, gia hạn, đặt trước
+S --> P3 : Xác nhận, trả sách
+P3 <--> D3
+P3 --> D2 : Cập nhật số lượng
+R --> P4 : Thanh toán phí mượn
+S --> P4 : Thu phí phạt
+P4 <--> D4
+P3 --> P4 : Giao dịch quá hạn
+A --> P5 : Sách, tác giả, thể loại
+S --> P5 : Tình trạng sách
+P5 <--> D2
+A --> P6 : Kiểm duyệt, xem báo cáo
+P6 --> D3
+P6 --> D4
+P6 --> D5
+@enduml

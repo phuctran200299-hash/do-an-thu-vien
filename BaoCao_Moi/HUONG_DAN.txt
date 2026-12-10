@@ -1,0 +1,21 @@
+BÁO CÁO ĐỒ ÁN (BẢN MỚI THEO MẪU) - Nguyễn Mạnh Hiếu - 5250053
+
+FILE
+- K29.1_5250053_NguyenManhHieu_Baocaodoan.docx : báo cáo chính (format theo file mẫu).
+- K29.1_5250053_NguyenManhHieu_Baocaodoan.pdf  : bản PDF để xem nhanh.
+- Nguon_SoDo/puml/*.puml : MÃ NGUỒN từng sơ đồ (PlantUML) để thầy kiểm tra.
+- Nguon_SoDo/png/*.png   : ảnh sơ đồ đã chèn vào báo cáo.
+- Báo cáo có Phụ lục C: bảng "Hình nào <-> tệp .puml nào".
+
+CÁCH XEM / SỬA SƠ ĐỒ
+- Cách 1: VS Code, cài tiện ích "PlantUML", mở file .puml, nhấn Alt+D để xem trước.
+- Cách 2: dán nội dung file .puml vào https://www.plantuml.com/plantuml (lưu ý: nội dung sơ đồ sẽ được gửi lên trang này).
+- Sơ đồ use case, hoạt động (swimlane), tuần tự, trạng thái, ERD, DFD, kiến trúc đều có .puml.
+
+KHI MỞ BẰNG WORD
+- Mục lục / Danh mục hình / Danh mục bảng là field tự động đã cập nhật số trang.
+  Nếu sửa nội dung: Ctrl+A rồi F9 để cập nhật lại.
+
+CẦN BẠN ĐIỀN / KIỂM TRA
+- Mục 1.2.1 (Kế hoạch khảo sát): "Địa điểm" đang là [Điền tên thư viện đã khảo sát].
+- Ngày ở Lời cảm ơn đang để "tháng 12 năm 2026".

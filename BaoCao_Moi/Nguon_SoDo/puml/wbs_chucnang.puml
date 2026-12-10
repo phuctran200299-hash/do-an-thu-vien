@@ -1,0 +1,81 @@
+@startwbs
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+* Hệ thống quản lý\nthư viện sách thông minh
+** Quản lý tài khoản
+*** Đăng ký, đăng nhập, đăng xuất
+*** Hồ sơ cá nhân, đổi mật khẩu
+*** Phân quyền, khoá/mở khoá tài khoản
+** Quản lý danh mục
+*** Sách (thêm, sửa, xoá, ghim nổi bật)
+*** Tác giả
+*** Thể loại
+** Tra cứu và AI
+*** Tìm kiếm, lọc sách
+*** Xem chi tiết, sách tương tự, sách nổi bật
+*** Hỏi AI tìm sách, đề xuất cá nhân hoá
+** Mượn - trả sách
+*** Đăng ký mượn, huỷ yêu cầu
+*** Xác nhận/từ chối, xác nhận trả
+*** Gia hạn, theo dõi quá hạn
+*** Đặt trước (hàng chờ)
+** Thanh toán và phí phạt
+*** Thanh toán phí mượn
+*** Tính và thu phí phạt
+** Tương tác độc giả
+*** Sách yêu thích
+*** Đánh giá, nhận xét
+*** Kiểm duyệt đánh giá
+** Thống kê và giám sát
+*** Thống kê tổng quan, doanh thu
+*** Nhật ký hoạt động AI
+@endwbs

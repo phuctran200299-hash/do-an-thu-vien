@@ -1,0 +1,78 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+|Quản trị viên|
+start
+:Mở trang Quản lý sách;
+if (Thao tác?) then (Thêm / Sửa)
+  :Nhập tên, thể loại, tác giả, số lượng,\nphí mượn, mô tả, ảnh bìa;
+  |Hệ thống|
+  if (Dữ liệu hợp lệ?) then (Có)
+    :Lưu sách và liên kết tác giả;
+    :Đặt số bản còn lại theo số lượng;
+  else (Không)
+    :Trả lỗi 422 theo từng trường;
+    stop
+  endif
+else (Xoá)
+  |Hệ thống|
+  if (Sách đang có giao dịch\nmượn chưa hoàn tất?) then (Có)
+    :Từ chối xoá;
+    stop
+  else (Không)
+    :Xoá sách và các liên kết;
+  endif
+endif
+|Quản trị viên|
+:Xem danh sách sách đã cập nhật;
+stop
+@enduml

@@ -1,0 +1,68 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+left to right direction
+actor "Độc giả" as R
+actor "Nhân viên" as S
+rectangle "G6. Đặt trước sách" {
+  usecase "UC22 Đặt trước sách\n(vào hàng chờ FIFO)" as U22
+  usecase "UC23 Huỷ đặt trước" as U23
+  usecase "UC24 Quản lý hàng chờ\nđặt trước" as U24
+  usecase "UC17 Xác nhận trả sách" as U17
+  usecase "Chuyển lượt đặt trước\nsớm nhất sang Sẵn sàng" as U25
+}
+R -- U22
+R -- U23
+S -- U24
+U17 ..> U25 : <<include>>
+@enduml

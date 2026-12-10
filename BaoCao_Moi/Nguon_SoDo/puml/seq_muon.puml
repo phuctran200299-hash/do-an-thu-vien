@@ -1,0 +1,79 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+autonumber
+actor "Độc giả" as R
+participant "ReactJS Client" as C
+participant "Laravel API" as API
+database "MySQL" as DB
+actor "Nhân viên" as NV
+R -> C : Chọn sách, bấm "Đăng ký mượn"
+C -> API : POST /api/borrow-requests
+API -> DB : Kiểm tra điều kiện mượn và số bản còn lại
+DB --> API : Tình trạng sách
+alt Còn sách
+  API -> DB : Tạo borrow_record (Chờ xác nhận)
+  API --> C : 201 Created
+  C --> R : Thông báo đã gửi yêu cầu
+  NV -> API : PUT /api/borrow-requests/{id}/approve
+  API -> DB : Khoá dòng sách, trừ số lượng, trạng thái Đang mượn
+  DB --> API : OK
+  API --> NV : Xác nhận thành công
+  R -> NV : Mang sách đến trả
+  NV -> API : PUT /api/borrow-requests/{id}/return
+  API -> DB : Cộng lại số lượng, trạng thái Đã trả
+  API --> NV : Trả sách thành công
+else Hết sách
+  API --> C : 400 Bad Request
+  C --> R : Thông báo hết sách, gợi ý đặt trước
+end
+@enduml

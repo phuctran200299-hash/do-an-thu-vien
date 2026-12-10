@@ -1,0 +1,72 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam roundCorner 14
+skinparam ArrowColor #333333
+skinparam BackgroundColor white
+skinparam usecase {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam actor {
+  BackgroundColor #F2F2F2
+  BorderColor #333333
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam activity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF2CC
+  DiamondBorderColor #BF9000
+}
+skinparam sequence {
+  ParticipantBackgroundColor #E8EEF8
+  ParticipantBorderColor #2F5597
+  LifeLineBorderColor #888888
+  ActorBackgroundColor #F2F2F2
+}
+skinparam state {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam entity {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam component {
+  BackgroundColor #E8EEF8
+  BorderColor #2F5597
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #BF9000
+}
+left to right direction
+actor "Nhân viên" as S
+actor "Quản trị viên" as A
+rectangle "G8. Quản lý danh mục sách" {
+  usecase "UC28 Quản lý sách\n(thêm, sửa, xoá)" as U28
+  usecase "UC29 Quản lý tác giả" as U29
+  usecase "UC30 Quản lý thể loại" as U30
+  usecase "UC31 Cập nhật tình trạng sách" as U31
+  usecase "UC32 Ghim sách nổi bật" as U32
+}
+S -- U31
+A -- U28
+A -- U29
+A -- U30
+A -- U31
+A -- U32
+U28 ..> U29 : <<include>>
+U28 ..> U30 : <<include>>
+@enduml
