@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
+use App\Models\Reservation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -89,7 +90,28 @@ class BookController extends Controller
     {
         $book->load(['category', 'authors', 'reviews.user']);
 
-        return response()->json(['book' => $book]);
+        // Bản đang "giữ chỗ" cho người đặt trước thì người khác không mượn được, nên trả kèm số bản mượn được thật sự
+        $reserved = $book->reservations()->where('status', Reservation::STATUS_READY)->count();
+        $book->setAttribute('reserved_quantity', $reserved);
+        $book->setAttribute('borrowable_quantity', max(0, $book->available_quantity - $reserved));
+
+        // Độc giả đang đăng nhập (route công khai nên lấy qua guard sanctum): cho biết lượt đặt trước của chính họ
+        $myReservation = null;
+        if ($user = auth('sanctum')->user()) {
+            $mine = $book->reservations()->where('user_id', $user->id)
+                ->whereIn('status', [Reservation::STATUS_WAITING, Reservation::STATUS_READY])
+                ->first();
+            if ($mine) {
+                $myReservation = ['id' => $mine->id, 'status' => $mine->status];
+                if ($mine->status === Reservation::STATUS_WAITING) {
+                    $myReservation['position'] = $book->reservations()
+                        ->where('status', Reservation::STATUS_WAITING)
+                        ->where('id', '<=', $mine->id)->count();
+                }
+            }
+        }
+
+        return response()->json(['book' => $book, 'my_reservation' => $myReservation]);
     }
 
     /**

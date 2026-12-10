@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Author;
 use App\Models\Category;
+use App\Models\Reservation;
 use App\Models\Review;
 use App\Models\Role;
 
@@ -140,6 +141,25 @@ class CatalogTest extends ApiTestCase
         $this->putJson("/api/books/{$book->id}/status", ['status' => 'damaged'])->assertOk();
         $this->putJson("/api/books/{$book->id}/status", ['status' => 'xyz'])->assertStatus(422);
         $this->putJson("/api/books/{$book->id}", ['title' => 'Đổi tên'])->assertStatus(403);
+    }
+
+    public function test_book_detail_excludes_copies_held_for_reservations(): void
+    {
+        $book = $this->makeBook(['quantity' => 2, 'available_quantity' => 1]);
+        $first = $this->makeUser(Role::READER);
+        $second = $this->makeUser(Role::READER);
+        Reservation::create(['user_id' => $first->id, 'book_id' => $book->id, 'status' => Reservation::STATUS_READY]);
+        Reservation::create(['user_id' => $second->id, 'book_id' => $book->id, 'status' => Reservation::STATUS_WAITING]);
+
+        $this->getJson("/api/books/{$book->id}")->assertOk()
+            ->assertJsonPath('book.reserved_quantity', 1)
+            ->assertJsonPath('book.borrowable_quantity', 0)
+            ->assertJsonPath('my_reservation', null);
+
+        $this->actingAs($second, 'sanctum');
+        $this->getJson("/api/books/{$book->id}")
+            ->assertJsonPath('my_reservation.status', Reservation::STATUS_WAITING)
+            ->assertJsonPath('my_reservation.position', 1);
     }
 
     public function test_home_overview_is_public_and_masks_reader_names(): void

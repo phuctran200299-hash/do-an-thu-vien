@@ -23,9 +23,13 @@ export default function BookDetail() {
   const [error, setError] = useState(null);
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "" });
   const [pendingPayment, setPendingPayment] = useState(null); // { borrowRecordId, amount }
+  const [myReservation, setMyReservation] = useState(null); // { status: cho_sach | san_sang, position? }
 
   const load = () => {
-    getBookApi(id).then((res) => setBook(res.data.book));
+    getBookApi(id).then((res) => {
+      setBook(res.data.book);
+      setMyReservation(res.data.my_reservation || null);
+    });
     getReviewsApi(id).then((res) => setReviews(res.data.reviews));
     aiSimilarApi(id).then((res) => setSimilar(res.data.results));
     if (isAuthenticated && isReader) {
@@ -75,6 +79,7 @@ export default function BookDetail() {
     try {
       const res = await createReservationApi(Number(id));
       setMessage(res.data.message);
+      load();
     } catch (e) {
       setError(e.response?.data?.message || "Không thể đặt trước sách này.");
     }
@@ -105,7 +110,12 @@ export default function BookDetail() {
   if (!book) return <p className="text-gray-500">Đang tải...</p>;
 
   const authors = book.authors?.map((a) => a.name).join(", ") || "Chưa rõ tác giả";
-  const inStock = book.available_quantity > 0;
+  // Bản đang giữ cho người đặt trước ("Sẵn sàng") không tính là còn sách với người khác
+  const reserved = book.reserved_quantity ?? 0;
+  const borrowable = book.borrowable_quantity ?? book.available_quantity;
+  const heldForMe = myReservation?.status === "san_sang";
+  const waitingInQueue = myReservation?.status === "cho_sach";
+  const canBorrow = borrowable > 0 || heldForMe;
   const showReaderActions = isAuthenticated && !isAdmin && !isStaff;
 
   return (
@@ -133,10 +143,13 @@ export default function BookDetail() {
           <div className="mt-4 flex flex-wrap gap-4 text-sm">
             <span>
               Tình trạng:{" "}
-              {inStock ? (
-                <span className="font-medium text-green-600">Còn {book.available_quantity} bản</span>
+              {borrowable > 0 ? (
+                <span className="font-medium text-green-600">Còn {borrowable} bản có thể mượn</span>
               ) : (
                 <span className="font-medium text-red-600">Hết sách</span>
+              )}
+              {reserved > 0 && (
+                <span className="text-gray-500"> · {reserved} bản đang giữ cho người đặt trước</span>
               )}
             </span>
             {Number(book.borrow_fee) > 0 && (
@@ -160,18 +173,30 @@ export default function BookDetail() {
             </div>
           )}
 
+          {showReaderActions && heldForMe && (
+            <p className="mt-4 rounded-md bg-green-50 p-3 text-sm text-green-700">
+              Đã đến lượt bạn! Một bản sách đang được giữ riêng cho bạn — bấm "Đăng ký mượn" để mượn ngay.
+            </p>
+          )}
+          {showReaderActions && waitingInQueue && (
+            <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
+              Bạn đang ở vị trí <strong>#{myReservation.position}</strong> trong hàng chờ đặt trước. Khi có người trả
+              sách và đến lượt, trạng thái sẽ chuyển sang "Sẵn sàng".
+            </p>
+          )}
+
           <div className="mt-6 flex gap-3">
             {!isAuthenticated && (
               <Link to="/dang-nhap" className="btn-primary">
                 Đăng nhập để mượn sách
               </Link>
             )}
-            {showReaderActions && inStock && (
+            {showReaderActions && canBorrow && (
               <button className="btn-primary" onClick={handleBorrow}>
                 Đăng ký mượn
               </button>
             )}
-            {showReaderActions && !inStock && (
+            {showReaderActions && !canBorrow && !waitingInQueue && (
               <button className="btn-primary" onClick={handleReserve}>
                 Đặt trước sách
               </button>
