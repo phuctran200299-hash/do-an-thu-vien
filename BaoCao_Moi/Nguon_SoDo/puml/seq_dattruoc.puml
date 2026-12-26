@@ -65,11 +65,10 @@ C --> R1 : Thông báo đặt trước thành công
 ... Một thời gian sau ...
 NV -> API : PUT /api/borrow-requests/{id}/return
 API -> DB : Cộng lại số lượng
-API -> DB : Tìm reservation Đang chờ sớm nhất
-API -> DB : Chuyển reservation sang Sẵn sàng
 API --> NV : Trả sách thành công
-R1 -> C : Mở trang "Đặt trước của tôi"
-C -> API : GET /api/my-reservations
-API --> C : Trạng thái Sẵn sàng
-C --> R1 : Mời đến mượn ngay
+R1 -> C : Mở trang chi tiết sách
+C -> API : GET /api/books/{id}
+API -> DB : Tính vị trí xếp hàng và số bản còn lại
+API --> C : my_reservation (position, can_borrow)
+C --> R1 : Đến lượt: hiện nút "Đăng ký mượn"
 @enduml

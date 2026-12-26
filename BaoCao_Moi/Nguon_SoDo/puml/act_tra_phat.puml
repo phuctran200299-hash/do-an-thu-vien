@@ -70,7 +70,6 @@ if (Đã quá hạn?) then (Có)
   :Tạo phí phạt = số ngày x 3.000đ\n(trạng thái unpaid);
 else (Không)
 endif
-:Chuyển lượt đặt trước sớm nhất\n(nếu có) sang Sẵn sàng;
 |Nhân viên|
 if (Có phí phạt?) then (Có)
   :Thu tiền phạt từ độc giả;

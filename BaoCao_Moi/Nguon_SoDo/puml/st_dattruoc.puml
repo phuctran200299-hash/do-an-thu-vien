@@ -52,13 +52,11 @@ skinparam database {
   BorderColor #BF9000
 }
 [*] --> ChoSach : Đặt trước khi sách hết
-ChoSach --> SanSang : Có người trả sách,\nđến lượt (FIFO)
+ChoSach --> HoanTat : Đến lượt (FIFO) và yêu cầu\nmượn được xác nhận
 ChoSach --> DaHuy : Độc giả tự huỷ
-SanSang --> HoanTat : Độc giả gửi yêu cầu mượn
 HoanTat --> [*]
 DaHuy --> [*]
 state "Đang chờ" as ChoSach
-state "Sẵn sàng" as SanSang
 state "Hoàn tất" as HoanTat
 state "Đã huỷ" as DaHuy
 @enduml

@@ -66,5 +66,4 @@ else Trả đúng hạn
   API -> DB : Cập nhật Đã trả, return_date
   API --> NV : Thành công
 end
-API -> DB : Chuyển lượt đặt trước sớm nhất sang Sẵn sàng
 @enduml

@@ -1,12 +1,10 @@
 stateDiagram-v2
     [*] --> ChoSach: Độc giả đặt trước khi sách hết
-    ChoSach --> SanSang: Có người trả sách, đến lượt
+    ChoSach --> HoanTat: Đến lượt và yêu cầu mượn được xác nhận
     ChoSach --> DaHuy: Độc giả tự huỷ đặt trước
-    SanSang --> HoanTat: Độc giả đến mượn thành công
     HoanTat --> [*]
     DaHuy --> [*]
 
     ChoSach: Đang chờ
-    SanSang: Sẵn sàng
     HoanTat: Hoàn tất
     DaHuy: Đã huỷ

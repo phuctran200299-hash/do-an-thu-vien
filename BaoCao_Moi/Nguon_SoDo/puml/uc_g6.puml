@@ -58,11 +58,8 @@ rectangle "G6. Đặt trước sách" {
   usecase "UC22 Đặt trước sách\n(vào hàng chờ FIFO)" as U22
   usecase "UC23 Huỷ đặt trước" as U23
   usecase "UC24 Quản lý hàng chờ\nđặt trước" as U24
-  usecase "UC17 Xác nhận trả sách" as U17
-  usecase "Chuyển lượt đặt trước\nsớm nhất sang Sẵn sàng" as U25
 }
 R -- U22
 R -- U23
 S -- U24
-U17 ..> U25 : <<include>>
 @enduml

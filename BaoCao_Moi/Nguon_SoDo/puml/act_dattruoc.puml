@@ -59,7 +59,7 @@ if (Sách còn bản có thể mượn?) then (Có)
   stop
 else (Không)
 endif
-if (Độc giả đã đặt trước\nsách này (Chờ/Sẵn sàng)?) then (Có)
+if (Độc giả đang xếp hàng\nchờ sách này?) then (Có)
   :Từ chối: đã đặt trước (422);
   stop
 else (Không)
@@ -72,12 +72,17 @@ endif
 :Xác nhận trả sách của độc giả khác;
 |Hệ thống|
 :Cộng lại 1 bản sách;
-:Tìm lượt Đang chờ sớm nhất;
-:Chuyển sang Sẵn sàng (giữ bản sách);
 |Độc giả A|
-:Xem trạng thái "Sẵn sàng"\ntại trang Đặt trước của tôi;
-:Gửi yêu cầu mượn cuốn sách đã giữ;
-|Hệ thống|
-:Chuyển lượt đặt trước sang Hoàn tất;
+:Mở trang chi tiết sách,\nxem vị trí trong hàng chờ;
+if (Vị trí xếp hàng <= số bản còn lại?) then (Có)
+  :Gửi yêu cầu mượn;
+  |Nhân viên|
+  :Xác nhận yêu cầu mượn;
+  |Hệ thống|
+  :Chuyển lượt đặt trước sang Hoàn tất;
+else (Chưa đến lượt)
+  |Độc giả A|
+  :Tiếp tục chờ trong hàng;
+endif
 stop
 @enduml
