@@ -148,7 +148,7 @@ class CatalogTest extends ApiTestCase
         $book = $this->makeBook(['quantity' => 2, 'available_quantity' => 1]);
         $first = $this->makeUser(Role::READER);
         $second = $this->makeUser(Role::READER);
-        Reservation::create(['user_id' => $first->id, 'book_id' => $book->id, 'status' => Reservation::STATUS_READY]);
+        Reservation::create(['user_id' => $first->id, 'book_id' => $book->id, 'status' => Reservation::STATUS_WAITING]);
         Reservation::create(['user_id' => $second->id, 'book_id' => $book->id, 'status' => Reservation::STATUS_WAITING]);
 
         $this->getJson("/api/books/{$book->id}")->assertOk()
@@ -156,10 +156,16 @@ class CatalogTest extends ApiTestCase
             ->assertJsonPath('book.borrowable_quantity', 0)
             ->assertJsonPath('my_reservation', null);
 
-        $this->actingAs($second, 'sanctum');
+        $this->actingAs($first, 'sanctum');
         $this->getJson("/api/books/{$book->id}")
             ->assertJsonPath('my_reservation.status', Reservation::STATUS_WAITING)
-            ->assertJsonPath('my_reservation.position', 1);
+            ->assertJsonPath('my_reservation.position', 1)
+            ->assertJsonPath('my_reservation.can_borrow', true);
+
+        $this->actingAs($second, 'sanctum');
+        $this->getJson("/api/books/{$book->id}")
+            ->assertJsonPath('my_reservation.position', 2)
+            ->assertJsonPath('my_reservation.can_borrow', false);
     }
 
     public function test_home_overview_is_public_and_masks_reader_names(): void

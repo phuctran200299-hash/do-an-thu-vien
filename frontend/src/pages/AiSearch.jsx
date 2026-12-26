@@ -2,26 +2,26 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { aiSearchApi } from "../api/ai";
 import BookCover from "../components/BookCover";
+import { useDialog } from "../context/DialogContext";
 
 export default function AiSearch() {
+  const { notify } = useDialog();
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get("q") || "";
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
   const [searched, setSearched] = useState(false);
 
   const runSearch = async (text) => {
     if (!text.trim()) return;
     setLoading(true);
-    setError(null);
     try {
       const res = await aiSearchApi(text);
       setResults(res.data.results);
       setSearched(true);
     } catch (e2) {
-      setError(e2.response?.data?.message || "Có lỗi xảy ra, vui lòng thử lại.");
+      notify(e2.response?.data?.message || "Có lỗi xảy ra, vui lòng thử lại.", "error");
     } finally {
       setLoading(false);
     }
@@ -81,7 +81,6 @@ export default function AiSearch() {
         </div>
       )}
 
-      {error && <p className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {results && (
         <div className="mt-6 space-y-3">

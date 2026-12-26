@@ -11,11 +11,21 @@ class Reservation extends Model
     use HasFactory;
 
     public const STATUS_WAITING = 'cho_sach';
-    public const STATUS_READY = 'san_sang';
     public const STATUS_DONE = 'hoan_tat';
     public const STATUS_CANCELLED = 'da_huy';
 
     protected $fillable = ['user_id', 'book_id', 'status'];
+
+    /**
+     * Vị trí trong hàng chờ của sách (1 = đứng đầu). Chỉ có nghĩa với lượt đang chờ.
+     */
+    public function queuePosition(): int
+    {
+        return static::where('book_id', $this->book_id)
+            ->where('status', self::STATUS_WAITING)
+            ->where('id', '<=', $this->id)
+            ->count();
+    }
 
     public function user(): BelongsTo
     {

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Reservation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class ReservationController extends Controller
@@ -33,7 +32,7 @@ class ReservationController extends Controller
 
         $existing = Reservation::where('user_id', $user->id)
             ->where('book_id', $book->id)
-            ->whereIn('status', [Reservation::STATUS_WAITING, Reservation::STATUS_READY])
+            ->where('status', Reservation::STATUS_WAITING)
             ->exists();
 
         if ($existing) {
@@ -46,10 +45,7 @@ class ReservationController extends Controller
             'status' => Reservation::STATUS_WAITING,
         ]);
 
-        $queuePosition = Reservation::where('book_id', $book->id)
-            ->where('status', Reservation::STATUS_WAITING)
-            ->where('created_at', '<=', $reservation->created_at)
-            ->count();
+        $queuePosition = $reservation->queuePosition();
 
         return response()->json([
             'message' => "Đặt trước thành công. Bạn đang xếp hàng ở vị trí thứ {$queuePosition}.",
@@ -64,8 +60,16 @@ class ReservationController extends Controller
     {
         $reservations = Reservation::where('user_id', $request->user()->id)
             ->with('book')
-            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
+
+        // lượt đang chờ: kèm vị trí trong hàng và cho biết đã đến lượt mượn chưa
+        $reservations->each(function (Reservation $r) {
+            if ($r->status === Reservation::STATUS_WAITING) {
+                $r->setAttribute('position', $r->queuePosition());
+                $r->setAttribute('can_borrow', $r->position <= $r->book->available_quantity);
+            }
+        });
 
         return response()->json(['reservations' => $reservations]);
     }
@@ -79,23 +83,12 @@ class ReservationController extends Controller
             return response()->json(['message' => 'Bạn không có quyền huỷ đặt trước này.'], 403);
         }
 
-        if (! in_array($reservation->status, [Reservation::STATUS_WAITING, Reservation::STATUS_READY], true)) {
-            return response()->json(['message' => 'Chỉ có thể huỷ lượt đặt trước đang chờ hoặc đang sẵn sàng.'], 422);
+        if ($reservation->status !== Reservation::STATUS_WAITING) {
+            return response()->json(['message' => 'Chỉ có thể huỷ lượt đặt trước đang chờ.'], 422);
         }
 
-        DB::transaction(function () use ($reservation) {
-            $wasReady = $reservation->status === Reservation::STATUS_READY;
-            $reservation->update(['status' => Reservation::STATUS_CANCELLED]);
-
-            // nhường bản sách đang giữ cho người xếp hàng kế tiếp, tránh để sách bị "giữ chỗ" vô thời hạn
-            if ($wasReady) {
-                Reservation::where('book_id', $reservation->book_id)
-                    ->where('status', Reservation::STATUS_WAITING)
-                    ->oldest()
-                    ->first()
-                    ?->update(['status' => Reservation::STATUS_READY]);
-            }
-        });
+        // huỷ xong, những người phía sau tự được dồn lên vì vị trí được tính từ hàng chờ hiện tại
+        $reservation->update(['status' => Reservation::STATUS_CANCELLED]);
 
         return response()->json(['message' => 'Đã huỷ đặt trước.']);
     }

@@ -86,14 +86,47 @@ class Book extends Model
     }
 
     /**
-     * Số lượng sách thực sự "tự do" để một độc giả bất kỳ đăng ký mượn ngay, sau khi trừ đi
-     * các bản đang được "giữ chỗ" cho những độc giả đã đặt trước và đang ở trạng thái "Sẵn sàng".
-     * Dùng để tránh việc một độc giả không đặt trước "cướp" mất bản sách đang giữ cho người xếp hàng.
+     * Số độc giả đang xếp hàng đặt trước cuốn sách này.
+     */
+    public function waitingReservationsCount(): int
+    {
+        return $this->reservations()->where('status', Reservation::STATUS_WAITING)->count();
+    }
+
+    /**
+     * Độc giả này có được mượn cuốn sách ngay bây giờ không (xét số bản còn lại và thứ tự hàng chờ)?
+     * Trả về null nếu được, ngược lại trả về lý do để hiển thị.
+     * - Đang xếp hàng: được mượn khi vị trí của mình không vượt quá số bản còn lại.
+     * - Chưa đặt trước: chỉ được mượn phần còn lại sau khi trừ suất của những người đang xếp hàng.
+     */
+    public function borrowBlockReason(int $userId): ?string
+    {
+        if ($this->available_quantity < 1) {
+            return 'Sách hiện đã hết, vui lòng chọn sách khác hoặc đặt trước.';
+        }
+
+        $mine = $this->reservations()
+            ->where('user_id', $userId)
+            ->where('status', Reservation::STATUS_WAITING)
+            ->first();
+
+        if ($mine) {
+            return $mine->queuePosition() > $this->available_quantity
+                ? 'Chưa đến lượt bạn. Vui lòng chờ những độc giả đặt trước bạn.'
+                : null;
+        }
+
+        return $this->effectiveAvailableQuantity() < 1
+            ? 'Sách hiện đang dành cho độc giả đã đặt trước. Vui lòng đặt trước để xếp hàng.'
+            : null;
+    }
+
+    /**
+     * Số bản còn lại dành cho độc giả chưa đặt trước, sau khi trừ phần ưu tiên cho hàng chờ
+     * (mỗi người đang chờ giữ một suất). Nhỏ hơn 1 nghĩa là người chưa đặt trước phải xếp hàng.
      */
     public function effectiveAvailableQuantity(): int
     {
-        $readyReservations = $this->reservations()->where('status', Reservation::STATUS_READY)->count();
-
-        return $this->available_quantity - $readyReservations;
+        return $this->available_quantity - $this->waitingReservationsCount();
     }
 }

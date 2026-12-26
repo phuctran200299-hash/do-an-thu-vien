@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { changePasswordApi, updateProfileApi } from "../../api/auth";
 import { useAuth } from "../../context/AuthContext";
+import { useDialog } from "../../context/DialogContext";
 
 export default function MyAccount() {
+  const { notify } = useDialog();
   const { user, refreshUser } = useAuth();
   const [profileForm, setProfileForm] = useState({
     name: user?.name || "",
@@ -14,34 +16,26 @@ export default function MyAccount() {
     new_password: "",
     new_password_confirmation: "",
   });
-  const [profileMsg, setProfileMsg] = useState(null);
-  const [passwordMsg, setPasswordMsg] = useState(null);
-  const [profileErr, setProfileErr] = useState(null);
-  const [passwordErr, setPasswordErr] = useState(null);
 
   const submitProfile = async (e) => {
     e.preventDefault();
-    setProfileMsg(null);
-    setProfileErr(null);
     try {
       await updateProfileApi(profileForm);
       await refreshUser();
-      setProfileMsg("Cập nhật thông tin thành công.");
+      notify("Cập nhật thông tin thành công.", "success");
     } catch (e2) {
-      setProfileErr(e2.response?.data?.message || "Không thể cập nhật thông tin.");
+      notify(e2.response?.data?.message || "Không thể cập nhật thông tin.", "error");
     }
   };
 
   const submitPassword = async (e) => {
     e.preventDefault();
-    setPasswordMsg(null);
-    setPasswordErr(null);
     try {
       await changePasswordApi(passwordForm);
-      setPasswordMsg("Đổi mật khẩu thành công.");
+      notify("Đổi mật khẩu thành công.", "success");
       setPasswordForm({ current_password: "", new_password: "", new_password_confirmation: "" });
     } catch (e2) {
-      setPasswordErr(e2.response?.data?.message || "Không thể đổi mật khẩu.");
+      notify(e2.response?.data?.message || "Không thể đổi mật khẩu.", "error");
     }
   };
 
@@ -51,8 +45,6 @@ export default function MyAccount() {
 
       <form onSubmit={submitProfile} className="card space-y-4 p-6">
         <h2 className="font-semibold text-gray-800">Thông tin cá nhân</h2>
-        {profileMsg && <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">{profileMsg}</p>}
-        {profileErr && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{profileErr}</p>}
 
         <div>
           <label className="label">Họ và tên</label>
@@ -89,8 +81,6 @@ export default function MyAccount() {
 
       <form onSubmit={submitPassword} className="card space-y-4 p-6">
         <h2 className="font-semibold text-gray-800">Đổi mật khẩu</h2>
-        {passwordMsg && <p className="rounded-md bg-green-50 p-3 text-sm text-green-700">{passwordMsg}</p>}
-        {passwordErr && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{passwordErr}</p>}
 
         <div>
           <label className="label">Mật khẩu hiện tại</label>

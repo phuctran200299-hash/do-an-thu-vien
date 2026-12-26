@@ -2,25 +2,25 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
+import { useDialog } from "../context/DialogContext";
 
 export default function Login() {
+  const { notify } = useDialog();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: "", password: "" });
-  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError(null);
     setLoading(true);
     try {
       await login(form.email, form.password);
       const from = location.state?.from?.pathname || "/";
       navigate(from, { replace: true });
     } catch (e2) {
-      setError(e2.response?.data?.message || "Đăng nhập thất bại.");
+      notify(e2.response?.data?.message || "Đăng nhập thất bại.", "error");
     } finally {
       setLoading(false);
     }
@@ -63,16 +63,6 @@ export default function Login() {
         <p className="mt-1 text-sm text-gray-500">Nhập thông tin tài khoản để tiếp tục.</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          {error && (
-            <motion.p
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-xl bg-red-50 p-3 text-sm text-red-700"
-            >
-              {error}
-            </motion.p>
-          )}
-
           <div>
             <label className="label">Email</label>
             <input

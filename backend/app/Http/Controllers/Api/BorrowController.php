@@ -51,21 +51,13 @@ class BorrowController extends Controller
 
         $book = Book::findOrFail($request->book_id);
 
-        if ($book->available_quantity < 1 || $book->status !== Book::STATUS_AVAILABLE) {
+        if ($book->status !== Book::STATUS_AVAILABLE) {
             return response()->json(['message' => 'Sách hiện đã hết, vui lòng chọn sách khác hoặc đặt trước.'], 400);
         }
 
-        $hasReadyReservation = Reservation::where('user_id', $user->id)
-            ->where('book_id', $book->id)
-            ->where('status', Reservation::STATUS_READY)
-            ->exists();
-
-        // Nếu còn bản sách đang được "giữ chỗ" cho (những) độc giả khác đã đặt trước và đến lượt,
-        // không cho độc giả chưa đặt trước "cướp" mất suất đó.
-        if (! $hasReadyReservation && $book->effectiveAvailableQuantity() < 1) {
-            return response()->json([
-                'message' => 'Sách hiện đang được giữ cho độc giả đã đặt trước. Vui lòng đặt trước để xếp hàng.',
-            ], 400);
+        // hết sách, hoặc còn bản nhưng phải nhường cho những độc giả đang xếp hàng đặt trước
+        if ($reason = $book->borrowBlockReason($user->id)) {
+            return response()->json(['message' => $reason], 400);
         }
 
         $alreadyRequested = BorrowRecord::where('user_id', $user->id)
@@ -94,12 +86,6 @@ class BorrowController extends Controller
                     'payment_status' => Payment::STATUS_PENDING,
                 ]);
             }
-
-            // Nếu độc giả đã có lượt đặt trước "Sẵn sàng" cho sách này, coi như đã đến lượt mượn thành công
-            Reservation::where('user_id', $user->id)
-                ->where('book_id', $book->id)
-                ->where('status', Reservation::STATUS_READY)
-                ->update(['status' => Reservation::STATUS_DONE]);
 
             return $record;
         });
@@ -250,11 +236,19 @@ class BorrowController extends Controller
         $result = DB::transaction(function () use ($borrowRecord, $request) {
             $book = Book::where('id', $borrowRecord->book_id)->lockForUpdate()->first();
 
-            if ($book->available_quantity < 1) {
+            // xét lại ngay lúc xác nhận: giữa lúc gửi yêu cầu và lúc duyệt, hàng chờ có thể đã thay đổi
+            if ($book->borrowBlockReason($borrowRecord->user_id) !== null) {
                 return null;
             }
 
             $book->decrement('available_quantity');
+
+            // độc giả đang xếp hàng chờ cuốn này thì lượt đặt trước hoàn tất khi yêu cầu mượn được xác nhận
+            // (nếu yêu cầu bị từ chối hoặc huỷ thì vẫn giữ nguyên chỗ trong hàng chờ)
+            Reservation::where('user_id', $borrowRecord->user_id)
+                ->where('book_id', $borrowRecord->book_id)
+                ->where('status', Reservation::STATUS_WAITING)
+                ->update(['status' => Reservation::STATUS_DONE]);
 
             $borrowRecord->update([
                 'status' => BorrowRecord::STATUS_BORROWED,
@@ -267,7 +261,7 @@ class BorrowController extends Controller
         });
 
         if (! $result) {
-            return response()->json(['message' => 'Sách hiện không còn đủ số lượng để xác nhận.'], 422);
+            return response()->json(['message' => 'Sách hiện không còn bản để xác nhận, hoặc đang dành cho độc giả đặt trước.'], 422);
         }
 
         return response()->json(['message' => 'Xác nhận yêu cầu mượn thành công.', 'borrow_record' => $result->load(['user', 'book'])]);
@@ -361,7 +355,7 @@ class BorrowController extends Controller
     /**
      * UC18 - Nhân viên/Admin xác nhận trả sách: cộng lại số lượng, chuyển trạng thái Đã trả.
      * Nếu trả trễ hạn, tự động tính phí phạt theo số ngày quá hạn.
-     * Nếu có độc giả khác đang đặt trước sách này, đánh dấu lượt đặt trước sớm nhất là "sẵn sàng".
+     * Sách trả về được ưu tiên cho độc giả đang đứng đầu hàng chờ đặt trước (xem store()).
      */
     public function returnBook(Request $request, BorrowRecord $borrowRecord)
     {
@@ -393,12 +387,6 @@ class BorrowController extends Controller
                     'status' => Fine::STATUS_UNPAID,
                 ]);
             }
-
-            $nextReservation = Reservation::where('book_id', $borrowRecord->book_id)
-                ->where('status', Reservation::STATUS_WAITING)
-                ->oldest()
-                ->first();
-            $nextReservation?->update(['status' => Reservation::STATUS_READY]);
 
             return $fine;
         });

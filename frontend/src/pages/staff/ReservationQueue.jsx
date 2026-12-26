@@ -6,14 +6,12 @@ import { fmtDateTime } from "../../components/admin/format";
 
 const STATUS = {
   cho_sach: { label: "Đang chờ", tone: "yellow" },
-  san_sang: { label: "Sẵn sàng", tone: "green" },
   hoan_tat: { label: "Hoàn tất", tone: "blue" },
   da_huy: { label: "Đã huỷ", tone: "gray" },
 };
 
 const TABS = [
   { value: "cho_sach", label: "Đang chờ", tone: "bg-amber-100 text-amber-700" },
-  { value: "san_sang", label: "Sẵn sàng", tone: "bg-emerald-100 text-emerald-700" },
   { value: "hoan_tat", label: "Hoàn tất" },
   { value: "da_huy", label: "Đã huỷ" },
 ];
@@ -42,7 +40,7 @@ export default function ReservationQueue() {
       <PageHeader
         icon={Hourglass}
         title="Hàng chờ đặt trước"
-        subtitle='Độc giả xếp hàng chờ các đầu sách đã hết. Khi sách được trả, lượt đặt sớm nhất tự động chuyển sang "Sẵn sàng".'
+        subtitle='Độc giả xếp hàng chờ các đầu sách đã hết. Sách được trả sẽ ưu tiên cho người đứng đầu hàng chờ.'
       />
 
       <Tabs

@@ -5,6 +5,7 @@ import { createBookApi, deleteBookApi, getBooksApi, toggleFeaturedApi, updateBoo
 import { getAuthorsApi, getCategoriesApi } from "../../api/catalog";
 import { Alert, BookCell, DataTable, PageHeader, Pagination, Pill, SearchBox } from "../../components/admin/ui";
 import { money } from "../../components/admin/format";
+import { useDialog } from "../../context/DialogContext";
 
 const EMPTY_FORM = {
   title: "",
@@ -39,6 +40,7 @@ function StockBar({ available, total }) {
 }
 
 export default function AdminBooks() {
+  const { confirm } = useDialog();
   const [books, setBooks] = useState(null);
   const [categories, setCategories] = useState([]);
   const [authors, setAuthors] = useState([]);
@@ -111,7 +113,7 @@ export default function AdminBooks() {
   };
 
   const handleDelete = async (b) => {
-    if (!window.confirm(`Xoá sách "${b.title}"?`)) return;
+    if (!(await confirm(`Xoá sách "${b.title}"?`, { title: "Xoá sách", confirmLabel: "Xoá", danger: true }))) return;
     try {
       const res = await deleteBookApi(b.id);
       setAlert({ tone: "success", message: res.data.message });

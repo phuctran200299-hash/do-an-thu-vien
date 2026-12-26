@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { BookOpen, Pencil, Tags, Trash2 } from "lucide-react";
 import { createCategoryApi, deleteCategoryApi, getCategoriesApi, updateCategoryApi } from "../../api/catalog";
 import { Alert, PageHeader } from "../../components/admin/ui";
+import { useDialog } from "../../context/DialogContext";
 
 const EMPTY_FORM = { name: "", description: "" };
 const GRADIENTS = [
@@ -15,6 +16,7 @@ const GRADIENTS = [
 ];
 
 export default function AdminCategories() {
+  const { confirm } = useDialog();
   const [categories, setCategories] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
@@ -51,7 +53,7 @@ export default function AdminCategories() {
   };
 
   const handleDelete = async (c) => {
-    if (!window.confirm(`Xoá thể loại "${c.name}"?`)) return;
+    if (!(await confirm(`Xoá thể loại "${c.name}"?`, { title: "Xoá thể loại", confirmLabel: "Xoá", danger: true }))) return;
     try {
       const res = await deleteCategoryApi(c.id);
       setAlert({ tone: "success", message: res.data.message });

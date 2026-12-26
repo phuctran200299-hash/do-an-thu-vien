@@ -10,8 +10,10 @@ import { motion } from "framer-motion";
 import BookCard from "../components/BookCard";
 import BookCover from "../components/BookCover";
 import { useAuth } from "../context/AuthContext";
+import { useDialog } from "../context/DialogContext";
 
 export default function BookDetail() {
+  const { notify } = useDialog();
   const { id } = useParams();
   const { isAuthenticated, isReader, isAdmin, isStaff } = useAuth();
 
@@ -19,11 +21,9 @@ export default function BookDetail() {
   const [reviews, setReviews] = useState([]);
   const [similar, setSimilar] = useState([]);
   const [isFavorite, setIsFavorite] = useState(false);
-  const [message, setMessage] = useState(null);
-  const [error, setError] = useState(null);
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "" });
   const [pendingPayment, setPendingPayment] = useState(null); // { borrowRecordId, amount }
-  const [myReservation, setMyReservation] = useState(null); // { status: cho_sach | san_sang, position? }
+  const [myReservation, setMyReservation] = useState(null); // { status: cho_sach, position, can_borrow }
 
   const load = () => {
     getBookApi(id).then((res) => {
@@ -46,11 +46,9 @@ export default function BookDetail() {
   }, [id]);
 
   const handleBorrow = async () => {
-    setMessage(null);
-    setError(null);
     try {
       const res = await createBorrowRequestApi(Number(id));
-      setMessage(res.data.message);
+      notify(res.data.message, "success");
       const record = res.data.borrow_record;
       const unpaid = record.payments?.find((p) => p.payment_status === "pending");
       if (unpaid) {
@@ -58,7 +56,7 @@ export default function BookDetail() {
       }
       load();
     } catch (e) {
-      setError(e.response?.data?.message || "Có lỗi xảy ra, vui lòng thử lại.");
+      notify(e.response?.data?.message || "Có lỗi xảy ra, vui lòng thử lại.", "error");
     }
   };
 
@@ -66,22 +64,20 @@ export default function BookDetail() {
     if (!pendingPayment) return;
     try {
       await payBorrowApi(pendingPayment.borrowRecordId);
-      setMessage("Thanh toán thành công! Yêu cầu mượn sách sẽ được nhân viên xác nhận.");
+      notify("Thanh toán thành công! Yêu cầu mượn sách sẽ được nhân viên xác nhận.", "success");
       setPendingPayment(null);
     } catch (e) {
-      setError(e.response?.data?.message || "Thanh toán thất bại.");
+      notify(e.response?.data?.message || "Thanh toán thất bại.", "error");
     }
   };
 
   const handleReserve = async () => {
-    setMessage(null);
-    setError(null);
     try {
       const res = await createReservationApi(Number(id));
-      setMessage(res.data.message);
+      notify(res.data.message, "success");
       load();
     } catch (e) {
-      setError(e.response?.data?.message || "Không thể đặt trước sách này.");
+      notify(e.response?.data?.message || "Không thể đặt trước sách này.", "error");
     }
   };
 
@@ -97,25 +93,24 @@ export default function BookDetail() {
 
   const submitReview = async (e) => {
     e.preventDefault();
-    setError(null);
     try {
       await createReviewApi(id, reviewForm);
       setReviewForm({ rating: 5, comment: "" });
       load();
     } catch (e2) {
-      setError(e2.response?.data?.message || "Không thể gửi đánh giá.");
+      notify(e2.response?.data?.message || "Không thể gửi đánh giá.", "error");
     }
   };
 
   if (!book) return <p className="text-gray-500">Đang tải...</p>;
 
   const authors = book.authors?.map((a) => a.name).join(", ") || "Chưa rõ tác giả";
-  // Bản đang giữ cho người đặt trước ("Sẵn sàng") không tính là còn sách với người khác
+  // Người đang xếp hàng đặt trước được ưu tiên: các bản còn lại trước hết dành cho họ
   const reserved = book.reserved_quantity ?? 0;
   const borrowable = book.borrowable_quantity ?? book.available_quantity;
-  const heldForMe = myReservation?.status === "san_sang";
-  const waitingInQueue = myReservation?.status === "cho_sach";
-  const canBorrow = borrowable > 0 || heldForMe;
+  const inQueue = Boolean(myReservation);
+  const myTurn = inQueue && myReservation.can_borrow;
+  const canBorrow = inQueue ? myTurn : borrowable > 0;
   const showReaderActions = isAuthenticated && !isAdmin && !isStaff;
 
   return (
@@ -159,8 +154,6 @@ export default function BookDetail() {
             )}
           </div>
 
-          {message && <p className="mt-4 rounded-md bg-green-50 p-3 text-sm text-green-700">{message}</p>}
-          {error && <p className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
           {pendingPayment && (
             <div className="mt-4 flex items-center justify-between rounded-md border border-primary-200 bg-primary-50 p-3">
@@ -173,15 +166,15 @@ export default function BookDetail() {
             </div>
           )}
 
-          {showReaderActions && heldForMe && (
+          {showReaderActions && myTurn && (
             <p className="mt-4 rounded-md bg-green-50 p-3 text-sm text-green-700">
-              Đã đến lượt bạn! Một bản sách đang được giữ riêng cho bạn — bấm "Đăng ký mượn" để mượn ngay.
+              Đã đến lượt bạn! Một bản sách được dành cho bạn — bấm "Đăng ký mượn" để mượn ngay.
             </p>
           )}
-          {showReaderActions && waitingInQueue && (
+          {showReaderActions && inQueue && !myTurn && (
             <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-              Bạn đang ở vị trí <strong>#{myReservation.position}</strong> trong hàng chờ đặt trước. Khi có người trả
-              sách và đến lượt, trạng thái sẽ chuyển sang "Sẵn sàng".
+              Bạn đang ở vị trí <strong>#{myReservation.position}</strong> trong hàng chờ đặt trước. Khi sách được trả
+              và đến lượt, bạn có thể mượn ngay tại trang này.
             </p>
           )}
 
@@ -196,7 +189,7 @@ export default function BookDetail() {
                 Đăng ký mượn
               </button>
             )}
-            {showReaderActions && !canBorrow && !waitingInQueue && (
+            {showReaderActions && !canBorrow && !inQueue && (
               <button className="btn-primary" onClick={handleReserve}>
                 Đặt trước sách
               </button>

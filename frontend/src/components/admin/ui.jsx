@@ -1,5 +1,7 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Search, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { motion } from "framer-motion";
+import { useDialog } from "../../context/DialogContext";
+import { ChevronLeft, ChevronRight, Inbox, Search } from "lucide-react";
 
 // Bộ thành phần giao diện dùng chung cho khu vực Quản trị & Nhân viên.
 
@@ -122,35 +124,21 @@ export function SearchBox({ value, onChange, placeholder = "Tìm kiếm..." }) {
   );
 }
 
+/**
+ * Thông báo kết quả thao tác: hiện bằng hộp thoại (modal) thay cho dải thông báo trong trang.
+ * Giữ nguyên cách dùng cũ: truyền message/tone, onClose được gọi khi người dùng đóng hộp thoại.
+ */
 export function Alert({ message, tone = "info", onClose }) {
-  const styles = {
-    info: "border-primary-200 bg-primary-50 text-primary-800",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    error: "border-rose-200 bg-rose-50 text-rose-800",
-  };
-  const Icon = tone === "error" ? AlertCircle : CheckCircle2;
-  return (
-    <AnimatePresence>
-      {message && (
-        <motion.div
-          initial={{ opacity: 0, y: -8, height: 0 }}
-          animate={{ opacity: 1, y: 0, height: "auto" }}
-          exit={{ opacity: 0, y: -8, height: 0 }}
-          className="mb-4 overflow-hidden"
-        >
-          <div className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium ${styles[tone]}`}>
-            <Icon size={18} className="shrink-0" />
-            <span className="flex-1">{message}</span>
-            {onClose && (
-              <button onClick={onClose} className="opacity-60 hover:opacity-100" aria-label="Đóng">
-                <X size={16} />
-              </button>
-            )}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
+  const { notify } = useDialog();
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!message) return;
+    notify(message, tone).then(() => closeRef.current?.());
+  }, [message, tone, notify]);
+  return null;
 }
 
 /** Khung bảng dữ liệu: bo góc, đổ bóng, có trạng thái đang tải và rỗng. */

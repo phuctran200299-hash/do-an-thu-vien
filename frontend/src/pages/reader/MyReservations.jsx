@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { cancelReservationApi, getMyReservationsApi } from "../../api/reservations";
+import { useDialog } from "../../context/DialogContext";
 
 const STATUS_LABEL = {
   cho_sach: { label: "Đang chờ", className: "bg-yellow-100 text-yellow-800" },
-  san_sang: { label: "Sẵn sàng - mời đến mượn", className: "bg-green-100 text-green-800" },
   hoan_tat: { label: "Hoàn tất", className: "bg-gray-100 text-gray-600" },
   da_huy: { label: "Đã huỷ", className: "bg-gray-100 text-gray-500" },
 };
 
 export default function MyReservations() {
+  const { notify, confirm } = useDialog();
   const [reservations, setReservations] = useState(null);
-  const [message, setMessage] = useState(null);
 
   const load = () => {
     getMyReservationsApi().then((res) => setReservations(res.data.reservations));
@@ -20,12 +20,12 @@ export default function MyReservations() {
   useEffect(load, []);
 
   const handleCancel = async (id) => {
-    setMessage(null);
+    if (!(await confirm("Huỷ lượt đặt trước này? Bạn sẽ mất vị trí trong hàng chờ.", { title: "Huỷ đặt trước", confirmLabel: "Huỷ đặt trước", danger: true }))) return;
     try {
       await cancelReservationApi(id);
       load();
     } catch (e) {
-      setMessage(e.response?.data?.message || "Không thể huỷ lượt đặt trước này.");
+      notify(e.response?.data?.message || "Không thể huỷ lượt đặt trước này.", "error");
       load();
     }
   };
@@ -34,11 +34,9 @@ export default function MyReservations() {
     <div>
       <h1 className="mb-4 text-xl font-bold text-gray-900">Sách đã đặt trước</h1>
       <p className="mb-4 text-sm text-gray-500">
-        Khi sách bạn đặt trước còn hàng trở lại, trạng thái sẽ chuyển sang "Sẵn sàng" - hãy vào trang chi tiết sách để
-        đăng ký mượn ngay.
+        Bạn được xếp hàng theo thứ tự đặt trước. Khi đến lượt, hãy vào trang chi tiết sách để đăng ký mượn ngay.
       </p>
 
-      {message && <p className="mb-4 rounded-md bg-blue-50 p-3 text-sm text-blue-700">{message}</p>}
       {!reservations && <p className="text-gray-500">Đang tải...</p>}
       {reservations && reservations.length === 0 && <p className="text-gray-500">Bạn chưa đặt trước cuốn sách nào.</p>}
 
@@ -52,10 +50,15 @@ export default function MyReservations() {
                   {r.book?.title}
                 </Link>
                 <p className="text-xs text-gray-500">Đặt trước lúc: {r.created_at?.slice(0, 10)}</p>
+                {r.status === "cho_sach" && (
+                  <p className={`text-xs ${r.can_borrow ? "font-medium text-green-700" : "text-gray-500"}`}>
+                    {r.can_borrow ? "Đã đến lượt bạn - mượn ngay tại trang chi tiết sách" : `Vị trí trong hàng chờ: #${r.position}`}
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-3">
                 <span className={`badge ${info.className}`}>{info.label}</span>
-                {["cho_sach", "san_sang"].includes(r.status) && (
+                {r.status === "cho_sach" && (
                   <button onClick={() => handleCancel(r.id)} className="text-sm text-red-600 hover:underline">
                     Huỷ
                   </button>

@@ -56,7 +56,7 @@ class ReaderFeaturesTest extends ApiTestCase
         $this->assertEquals(0.0, (float) $book->fresh()->avg_rating);
     }
 
-    public function test_reservation_queue_ready_and_borrow(): void
+    public function test_reservation_queue_priority_and_borrow(): void
     {
         $book = $this->makeBook(['quantity' => 1]);
         $first = $this->makeUser();
@@ -78,17 +78,35 @@ class ReaderFeaturesTest extends ApiTestCase
         $this->putJson("/api/borrow-requests/{$borrowId}/return")->assertOk();
         $this->getJson('/api/reservations')->assertOk()->assertJsonPath('total', 2);
 
-        // độc giả thứ 3 (chưa đến lượt) không được "cướp" bản sách đang giữ cho người thứ 2
+        // sách vừa được trả: người thứ 3 (chưa đến lượt) và người chưa đặt trước đều không được chen ngang
         Sanctum::actingAs($third);
         $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertStatus(400);
+        Sanctum::actingAs($this->makeUser());
+        $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertStatus(400);
+
+        // người đứng đầu hàng chờ mượn được; lượt đặt trước chỉ hoàn tất khi yêu cầu được xác nhận
+        Sanctum::actingAs($second);
+        $this->getJson('/api/my-reservations')
+            ->assertJsonPath('reservations.0.status', Reservation::STATUS_WAITING)
+            ->assertJsonPath('reservations.0.position', 1)
+            ->assertJsonPath('reservations.0.can_borrow', true);
+        $recordId = $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertCreated()->json('borrow_record.id');
+        $this->getJson('/api/my-reservations')->assertJsonPath('reservations.0.status', Reservation::STATUS_WAITING);
+
+        Sanctum::actingAs($this->makeUser(Role::STAFF));
+        $this->putJson("/api/borrow-requests/{$recordId}/approve")->assertOk();
 
         Sanctum::actingAs($second);
-        $this->getJson('/api/my-reservations')->assertJsonPath('reservations.0.status', Reservation::STATUS_READY);
-        $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertCreated();
         $this->getJson('/api/my-reservations')->assertJsonPath('reservations.0.status', Reservation::STATUS_DONE);
+
+        // người thứ 3 giờ đứng đầu hàng chờ nhưng sách đã hết nên chưa mượn được
+        Sanctum::actingAs($third);
+        $this->getJson('/api/my-reservations')
+            ->assertJsonPath('reservations.0.position', 1)
+            ->assertJsonPath('reservations.0.can_borrow', false);
     }
 
-    public function test_cancelling_ready_reservation_passes_turn_to_next_in_queue(): void
+    public function test_cancelling_reservation_moves_queue_up(): void
     {
         $book = $this->makeBook(['quantity' => 1]);
         $first = $this->makeUser();
@@ -104,13 +122,130 @@ class ReaderFeaturesTest extends ApiTestCase
         $this->putJson("/api/borrow-requests/{$borrowId}/return")->assertOk();
 
         Sanctum::actingAs($second);
-        $readyId = Reservation::where('user_id', $second->id)->value('id');
-        $this->putJson("/api/reservations/{$readyId}/cancel")->assertOk();
+        $secondId = Reservation::where('user_id', $second->id)->value('id');
+        $this->putJson("/api/reservations/{$secondId}/cancel")->assertOk();
+        $this->putJson("/api/reservations/{$secondId}/cancel")->assertStatus(422);
 
-        $this->assertSame(
-            Reservation::STATUS_READY,
-            Reservation::where('user_id', $third->id)->value('status')
-        );
+        // người thứ 3 tự được dồn lên đầu hàng và mượn được ngay
+        Sanctum::actingAs($third);
+        $this->getJson("/api/books/{$book->id}")
+            ->assertJsonPath('my_reservation.position', 1)
+            ->assertJsonPath('my_reservation.can_borrow', true);
+        $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertCreated();
+    }
+
+    public function test_rejected_request_keeps_place_in_queue(): void
+    {
+        $book = $this->makeBook(['quantity' => 1]);
+        $first = $this->makeUser();
+        $second = $this->makeUser();
+
+        $borrowId = $this->borrowAndApprove($first, $book);
+        Sanctum::actingAs($second);
+        $this->postJson('/api/reservations', ['book_id' => $book->id])->assertCreated();
+        Sanctum::actingAs($this->makeUser(Role::STAFF));
+        $this->putJson("/api/borrow-requests/{$borrowId}/return")->assertOk();
+
+        Sanctum::actingAs($second);
+        $recordId = $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertCreated()->json('borrow_record.id');
+        Sanctum::actingAs($this->makeUser(Role::STAFF));
+        $this->putJson("/api/borrow-requests/{$recordId}/reject")->assertOk();
+
+        Sanctum::actingAs($second);
+        $this->getJson("/api/books/{$book->id}")->assertJsonPath('my_reservation.can_borrow', true);
+        $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertCreated();
+    }
+
+    public function test_book_with_free_copies_beyond_queue_can_be_borrowed_by_anyone(): void
+    {
+        $book = $this->makeBook(['quantity' => 2]);
+        $a = $this->makeUser();
+        $b = $this->makeUser();
+        $c = $this->makeUser();
+        $d = $this->makeUser();
+
+        $recordA = $this->borrowAndApprove($a, $book);
+        $this->borrowAndApprove($b, $book);
+        Sanctum::actingAs($c);
+        $this->postJson('/api/reservations', ['book_id' => $book->id])->assertCreated();
+
+        // trả 1 bản: 1 bản còn lại nhưng đã có 1 người xếp hàng -> người chưa đặt trước không mượn được
+        Sanctum::actingAs($this->makeUser(Role::STAFF));
+        $this->putJson("/api/borrow-requests/{$recordA}/return")->assertOk();
+        Sanctum::actingAs($d);
+        $this->getJson("/api/books/{$book->id}")->assertJsonPath('book.borrowable_quantity', 0)->assertJsonPath('book.reserved_quantity', 1);
+        $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertStatus(400);
+        // đặt trước được (chưa có ai vượt qua)
+        $this->postJson('/api/reservations', ['book_id' => $book->id])->assertCreated();
+
+        Sanctum::actingAs($c);
+        $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertCreated();
+    }
+
+    public function test_approval_respects_queue_priority(): void
+    {
+        $book = $this->makeBook(['quantity' => 2]);
+        $a = $this->makeUser();
+        $b = $this->makeUser();
+        $waiting = $this->makeUser();
+        $x = $this->makeUser();
+        $y = $this->makeUser();
+
+        $recordA = $this->borrowAndApprove($a, $book);
+        $this->borrowAndApprove($b, $book);
+        Sanctum::actingAs($waiting);
+        $this->postJson('/api/reservations', ['book_id' => $book->id])->assertCreated();
+        Sanctum::actingAs($this->makeUser(Role::STAFF));
+        $this->putJson("/api/borrow-requests/{$recordA}/return")->assertOk();
+
+        // 1 bản còn lại đã dành cho người đang chờ: hai độc giả chưa đặt trước đều bị chặn ngay từ khi gửi yêu cầu
+        foreach ([$x, $y] as $u) {
+            Sanctum::actingAs($u);
+            $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertStatus(400);
+        }
+
+        // người chờ mượn xong thì sách hết, các yêu cầu khác không thể xác nhận
+        Sanctum::actingAs($waiting);
+        $recordW = $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertCreated()->json('borrow_record.id');
+        Sanctum::actingAs($this->makeUser(Role::STAFF));
+        $this->putJson("/api/borrow-requests/{$recordW}/approve")->assertOk();
+        $this->assertSame(0, $book->fresh()->available_quantity);
+    }
+
+    public function test_approve_blocks_request_that_no_longer_has_priority(): void
+    {
+        $book = $this->makeBook(['quantity' => 2]);
+        $outsider = $this->makeUser();
+        $waiting = $this->makeUser();
+
+        // yêu cầu của người chưa đặt trước được gửi khi sách còn dư và chưa có ai xếp hàng
+        Sanctum::actingAs($outsider);
+        $recordO = $this->postJson('/api/borrow-requests', ['book_id' => $book->id])->assertCreated()->json('borrow_record.id');
+
+        // sau đó hết sạch bản, một độc giả xếp hàng chờ; rồi có 1 bản được trả về (kho chỉ còn 1)
+        $book->update(['available_quantity' => 0]);
+        Sanctum::actingAs($waiting);
+        $this->postJson('/api/reservations', ['book_id' => $book->id])->assertCreated();
+        $book->update(['available_quantity' => 1]);
+
+        // bản duy nhất phải dành cho người đang chờ, nhân viên không thể xác nhận cho người chen ngang
+        Sanctum::actingAs($this->makeUser(Role::STAFF));
+        $this->putJson("/api/borrow-requests/{$recordO}/approve")->assertStatus(422);
+        $this->assertSame(1, $book->fresh()->available_quantity);
+    }
+
+    public function test_cannot_renew_while_someone_is_waiting(): void
+    {
+        $book = $this->makeBook(['quantity' => 1]);
+        $first = $this->makeUser();
+        $second = $this->makeUser();
+
+        $borrowId = $this->borrowAndApprove($first, $book);
+        Sanctum::actingAs($second);
+        $this->postJson('/api/reservations', ['book_id' => $book->id])->assertCreated();
+
+        Sanctum::actingAs($first);
+        $this->putJson("/api/borrow-requests/{$borrowId}/renew")->assertStatus(422);
     }
 
     public function test_ai_recommendations_exclude_already_borrowed(): void

@@ -11,6 +11,7 @@ import {
 import StatusBadge from "../../components/StatusBadge";
 import { Alert, BookCell, DataTable, PageHeader, Pagination, Pill, SearchBox, Tabs, UserCell } from "../../components/admin/ui";
 import { fmtDate, money } from "../../components/admin/format";
+import { useDialog } from "../../context/DialogContext";
 
 const TABS = [
   { value: "cho_xac_nhan", label: "Chờ xác nhận", tone: "bg-amber-100 text-amber-700" },
@@ -24,6 +25,7 @@ const fetchList = (status, params) =>
   status === "qua_han" ? getOverdueBorrowsApi(params) : getBorrowRequestsApi({ status, ...params });
 
 export default function BorrowManagement() {
+  const { confirm } = useDialog();
   const [status, setStatus] = useState("cho_xac_nhan");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -60,7 +62,7 @@ export default function BorrowManagement() {
   };
 
   const runAction = async (action, id, confirmMsg) => {
-    if (confirmMsg && !window.confirm(confirmMsg)) return;
+    if (confirmMsg && !(await confirm(confirmMsg))) return;
     setBusyId(id);
     try {
       const res = await action(id);

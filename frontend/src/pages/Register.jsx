@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
+import { useDialog } from "../context/DialogContext";
 
 export default function Register() {
+  const { notify } = useDialog();
   const { register } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({
@@ -14,12 +16,10 @@ export default function Register() {
     phone: "",
     address: "",
   });
-  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError(null);
     setLoading(true);
     try {
       await register(form);
@@ -27,7 +27,7 @@ export default function Register() {
     } catch (e2) {
       const errors = e2.response?.data?.errors;
       const firstError = errors ? Object.values(errors)[0]?.[0] : null;
-      setError(firstError || e2.response?.data?.message || "Đăng ký thất bại.");
+      notify(firstError || e2.response?.data?.message || "Đăng ký thất bại.", "error");
     } finally {
       setLoading(false);
     }
@@ -70,16 +70,6 @@ export default function Register() {
         <p className="mt-1 text-sm text-gray-500">Tạo tài khoản độc giả miễn phí chỉ trong 1 phút.</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          {error && (
-            <motion.p
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-xl bg-red-50 p-3 text-sm text-red-700"
-            >
-              {error}
-            </motion.p>
-          )}
-
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="label">Họ và tên</label>

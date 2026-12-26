@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { PenTool, Pencil, Trash2 } from "lucide-react";
 import { createAuthorApi, deleteAuthorApi, getAuthorsApi, updateAuthorApi } from "../../api/catalog";
 import { Alert, Avatar, DataTable, PageHeader, Pagination, Pill, SearchBox } from "../../components/admin/ui";
+import { useDialog } from "../../context/DialogContext";
 
 const EMPTY_FORM = { name: "", biography: "" };
 
 export default function AdminAuthors() {
+  const { confirm } = useDialog();
   const [authors, setAuthors] = useState(null);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -45,7 +47,7 @@ export default function AdminAuthors() {
   };
 
   const handleDelete = async (a) => {
-    if (!window.confirm(`Xoá tác giả "${a.name}"?`)) return;
+    if (!(await confirm(`Xoá tác giả "${a.name}"?`, { title: "Xoá tác giả", confirmLabel: "Xoá", danger: true }))) return;
     try {
       const res = await deleteAuthorApi(a.id);
       setAlert({ tone: "success", message: res.data.message });

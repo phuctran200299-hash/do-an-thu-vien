@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { cancelBorrowApi, getMyBorrowsApi } from "../../api/borrows";
 import { payBorrowApi, renewBorrowApi } from "../../api/payments";
 import StatusBadge from "../../components/StatusBadge";
+import { useDialog } from "../../context/DialogContext";
 
 const TABS = [
   { value: "", label: "Tất cả" },
@@ -14,10 +15,10 @@ const TABS = [
 ];
 
 export default function MyBorrows() {
+  const { notify } = useDialog();
   const [status, setStatus] = useState("");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState(null);
 
   const load = () => {
     setLoading(true);
@@ -29,35 +30,32 @@ export default function MyBorrows() {
   useEffect(load, [status]);
 
   const handleCancel = async (id) => {
-    setMessage(null);
     try {
       await cancelBorrowApi(id);
       load();
     } catch (e) {
-      setMessage(e.response?.data?.message || "Không thể huỷ yêu cầu này.");
+      notify(e.response?.data?.message || "Không thể huỷ yêu cầu này.", "error");
       load();
     }
   };
 
   const handlePay = async (id) => {
-    setMessage(null);
     try {
       const res = await payBorrowApi(id);
-      setMessage(res.data.message);
+      notify(res.data.message, "success");
       load();
     } catch (e) {
-      setMessage(e.response?.data?.message || "Thanh toán thất bại.");
+      notify(e.response?.data?.message || "Thanh toán thất bại.", "error");
     }
   };
 
   const handleRenew = async (id) => {
-    setMessage(null);
     try {
       const res = await renewBorrowApi(id);
-      setMessage(res.data.message);
+      notify(res.data.message, "success");
       load();
     } catch (e) {
-      setMessage(e.response?.data?.message || "Không thể gia hạn.");
+      notify(e.response?.data?.message || "Không thể gia hạn.", "error");
     }
   };
 
@@ -79,7 +77,6 @@ export default function MyBorrows() {
         ))}
       </div>
 
-      {message && <p className="mb-4 rounded-md bg-blue-50 p-3 text-sm text-blue-700">{message}</p>}
       {loading && <p className="text-gray-500">Đang tải...</p>}
 
       {data && (

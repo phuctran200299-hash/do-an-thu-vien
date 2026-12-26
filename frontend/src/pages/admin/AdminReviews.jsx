@@ -4,6 +4,7 @@ import { MessageSquareText, Star, Trash2 } from "lucide-react";
 import { adminDeleteReviewApi, getAdminReviewsApi } from "../../api/statistics";
 import { Alert, Avatar, PageHeader, Pagination, Tabs } from "../../components/admin/ui";
 import { fmtDateTime } from "../../components/admin/format";
+import { useDialog } from "../../context/DialogContext";
 
 const RATING_TABS = [
   { value: "", label: "Tất cả" },
@@ -11,6 +12,7 @@ const RATING_TABS = [
 ];
 
 export default function AdminReviews() {
+  const { confirm } = useDialog();
   const [reviews, setReviews] = useState(null);
   const [rating, setRating] = useState("");
   const [page, setPage] = useState(1);
@@ -23,7 +25,7 @@ export default function AdminReviews() {
   useEffect(load, [load]);
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Xoá đánh giá này vì nội dung không phù hợp?")) return;
+    if (!(await confirm("Xoá đánh giá này vì nội dung không phù hợp?", { title: "Xoá đánh giá", confirmLabel: "Xoá", danger: true }))) return;
     try {
       const res = await adminDeleteReviewApi(id);
       setAlert({ tone: "success", message: res.data.message });

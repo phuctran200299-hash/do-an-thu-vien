@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('book_id')->constrained('books')->cascadeOnDelete();
-            // cho_sach (đang xếp hàng chờ) | san_sang (sách đã có sẵn, chờ đến lấy) | hoan_tat | da_huy
+            // cho_sach (đang xếp hàng chờ) | hoan_tat | da_huy
             $table->string('status', 20)->default('cho_sach');
             $table->timestamps();
         });

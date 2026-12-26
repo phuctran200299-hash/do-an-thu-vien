@@ -90,24 +90,26 @@ class BookController extends Controller
     {
         $book->load(['category', 'authors', 'reviews.user']);
 
-        // Bản đang "giữ chỗ" cho người đặt trước thì người khác không mượn được, nên trả kèm số bản mượn được thật sự
-        $reserved = $book->reservations()->where('status', Reservation::STATUS_READY)->count();
-        $book->setAttribute('reserved_quantity', $reserved);
-        $book->setAttribute('borrowable_quantity', max(0, $book->available_quantity - $reserved));
+        // Hàng chờ đặt trước được ưu tiên: mỗi người đang chờ giữ một suất, nên số bản
+        // người chưa đặt trước mượn được = số còn lại trừ số người đang xếp hàng
+        $waiting = $book->waitingReservationsCount();
+        $book->setAttribute('reserved_quantity', min($waiting, $book->available_quantity));
+        $book->setAttribute('borrowable_quantity', max(0, $book->available_quantity - $waiting));
 
         // Độc giả đang đăng nhập (route công khai nên lấy qua guard sanctum): cho biết lượt đặt trước của chính họ
         $myReservation = null;
         if ($user = auth('sanctum')->user()) {
             $mine = $book->reservations()->where('user_id', $user->id)
-                ->whereIn('status', [Reservation::STATUS_WAITING, Reservation::STATUS_READY])
+                ->where('status', Reservation::STATUS_WAITING)
                 ->first();
             if ($mine) {
-                $myReservation = ['id' => $mine->id, 'status' => $mine->status];
-                if ($mine->status === Reservation::STATUS_WAITING) {
-                    $myReservation['position'] = $book->reservations()
-                        ->where('status', Reservation::STATUS_WAITING)
-                        ->where('id', '<=', $mine->id)->count();
-                }
+                $position = $mine->queuePosition();
+                $myReservation = [
+                    'id' => $mine->id,
+                    'status' => $mine->status,
+                    'position' => $position,
+                    'can_borrow' => $position <= $book->available_quantity,
+                ];
             }
         }
 
