@@ -30,6 +30,8 @@ body {
   @apply bg-gray-400;
 }
 
+/* Đặt trong @layer components để class tiện ích (pl-10, w-24, bg-gray-100...) ghi đè được */
+@layer components {
 /* ============ Buttons ============ */
 .btn {
   @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
@@ -99,6 +101,12 @@ body {
   @apply absolute rounded-full opacity-30 blur-3xl animate-blob;
 }
 
+/* Đang mở modal thì trang phía sau không cuộn */
+html:has([data-overlay]),
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
 /* ============ Skeleton loading shimmer ============ */
 .skeleton {
   @apply relative overflow-hidden rounded-xl bg-gray-200;
@@ -122,6 +130,7 @@ body {
 /* ============ Reveal-on-load utility ============ */
 .reveal {
   animation: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -178,10 +187,10 @@ main table tbody tr:nth-child(n + 10) { animation-delay: 0.29s; }
 
 /* ============ Bảng dữ liệu khu vực quản trị ============ */
 .admin-table thead th {
-  @apply whitespace-nowrap border-b border-gray-100 bg-gray-50/80 px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-gray-500;
+  @apply whitespace-nowrap border-b border-gray-100 bg-gray-50/80 px-3 py-3 text-left 2xl:px-4 text-[11px] font-bold uppercase tracking-wider text-gray-500;
 }
 .admin-table tbody td {
-  @apply border-b border-gray-100 px-4 py-3.5 align-middle text-gray-700;
+  @apply border-b border-gray-100 px-3 py-3.5 align-middle text-gray-700 2xl:px-4;
 }
 .admin-table tbody tr:last-child td {
   @apply border-b-0;

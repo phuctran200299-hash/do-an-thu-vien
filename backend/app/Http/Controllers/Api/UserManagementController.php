@@ -101,6 +101,11 @@ class UserManagementController extends Controller
 
         $user->update(['is_active' => ! $user->is_active]);
 
+        // khoá tài khoản thì thu hồi luôn phiên đăng nhập đang mở
+        if (! $user->is_active) {
+            $user->tokens()->delete();
+        }
+
         return response()->json([
             'message' => $user->is_active ? 'Đã mở khoá tài khoản.' : 'Đã khoá tài khoản.',
             'user' => $user,

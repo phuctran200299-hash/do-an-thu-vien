@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Lock, LockOpen, Plus, Users, X } from "lucide-react";
+import { Lock, LockOpen, Plus, Users } from "lucide-react";
 import { createUserApi, getUsersApi, toggleUserActiveApi, updateUserApi } from "../../api/admin";
 import { Alert, DataTable, PageHeader, Pagination, Pill, SearchBox, Tabs, UserCell } from "../../components/admin/ui";
 import { fmtDate } from "../../components/admin/format";
+import PasswordInput from "../../components/PasswordInput";
+import Modal from "../../components/Modal";
 
 const EMPTY_FORM = { name: "", email: "", password: "", phone: "", address: "", role: "reader" };
 const ROLE_TABS = [
@@ -153,63 +154,55 @@ export default function AdminUsers() {
         ))}
       </DataTable>
 
-      <AnimatePresence>
-        {showForm && (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 p-4 backdrop-blur-sm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowForm(false)}
-          >
-            <motion.form
-              onSubmit={handleSubmit}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
-              initial={{ scale: 0.92, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.92, y: 20, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 380, damping: 30 }}
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-lg font-bold text-gray-900">Tạo tài khoản mới</h2>
-                <button type="button" onClick={() => setShowForm(false)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100">
-                  <X size={18} />
-                </button>
-              </div>
-              {formError && <p className="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{formError}</p>}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <input className="input" placeholder="Họ tên *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-                <input type="email" className="input" placeholder="Email *" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-                <input
-                  type="password"
-                  className="input"
-                  placeholder="Mật khẩu (≥ 6 ký tự) *"
-                  required
-                  minLength={6}
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                />
-                <input className="input" placeholder="Số điện thoại" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-                <input className="input sm:col-span-2" placeholder="Địa chỉ" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-                <select className="input sm:col-span-2" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-                  <option value="reader">Độc giả</option>
-                  <option value="staff">Nhân viên</option>
-                  <option value="admin">Quản trị viên</option>
-                </select>
-              </div>
-              <div className="mt-5 flex justify-end gap-2">
-                <button type="button" className="btn-outline" onClick={() => setShowForm(false)}>
-                  Huỷ
-                </button>
-                <button type="submit" className="btn-primary">
-                  Tạo tài khoản
-                </button>
-              </div>
-            </motion.form>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Modal
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        onSubmit={handleSubmit}
+        title="Tạo tài khoản mới"
+        subtitle={<>Các trường có dấu <span className="text-rose-500">*</span> là bắt buộc</>}
+        footer={
+          <>
+            <button type="button" className="btn-outline" onClick={() => setShowForm(false)}>
+              Huỷ
+            </button>
+            <button type="submit" className="btn-primary">
+              Tạo tài khoản
+            </button>
+          </>
+        }
+      >
+        {formError && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{formError}</p>}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label">Họ tên <span className="text-rose-500">*</span></label>
+            <input required className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          </div>
+          <div>
+            <label className="label">Email <span className="text-rose-500">*</span></label>
+            <input type="email" required className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          </div>
+          <div>
+            <label className="label">Mật khẩu <span className="text-rose-500">*</span></label>
+            <PasswordInput className="input" placeholder="Ít nhất 6 ký tự" required minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          </div>
+          <div>
+            <label className="label">Số điện thoại</label>
+            <input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label">Địa chỉ</label>
+            <input className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label">Vai trò <span className="text-rose-500">*</span></label>
+            <select className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+              <option value="reader">Độc giả</option>
+              <option value="staff">Nhân viên</option>
+              <option value="admin">Quản trị viên</option>
+            </select>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

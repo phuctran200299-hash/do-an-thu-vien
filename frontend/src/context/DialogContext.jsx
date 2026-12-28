@@ -71,7 +71,7 @@ export function DialogProvider({ children }) {
         onClose={handleClose}
         aria-labelledby="app-dialog-title"
         aria-describedby="app-dialog-message"
-        className="app-dialog m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border-0 bg-white p-0 text-gray-800 shadow-2xl backdrop:bg-gray-900/50 backdrop:backdrop-blur-sm"
+        className="app-dialog m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border-0 bg-white p-0 text-gray-800 shadow-2xl backdrop:bg-gray-900/50"
       >
         {config && (
           <form method="dialog" className="p-6">

@@ -36,6 +36,27 @@ class Book extends Model
         'is_featured' => 'boolean',
     ];
 
+    // mọi nơi trả sách ra giao diện đều kèm số bản mượn được, để thẻ sách và trang chi tiết hiển thị giống nhau
+    protected $withCount = ['waitingReservations'];
+
+    protected $appends = ['borrowable_quantity'];
+
+    public function waitingReservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class)->where('status', Reservation::STATUS_WAITING);
+    }
+
+    /**
+     * Số bản người chưa đặt trước mượn được ngay (đã trừ suất của hàng chờ), dùng để hiển thị.
+     */
+    protected function borrowableQuantity(): Attribute
+    {
+        // truy vấn chỉ lấy vài cột (vd. book:id,title) thì không đủ dữ liệu để tính, trả về null thay vì báo hết sách
+        return Attribute::get(fn () => isset($this->attributes['available_quantity'], $this->attributes['waiting_reservations_count'])
+            ? max(0, $this->available_quantity - $this->waiting_reservations_count)
+            : null);
+    }
+
     /**
      * Ảnh bìa lưu dạng đường dẫn tương đối (vd: covers/mat-biec.jpg) trong thư mục public,
      * trả về URL đầy đủ để giao diện dùng trực tiếp; URL tuyệt đối do Admin nhập thì giữ nguyên.

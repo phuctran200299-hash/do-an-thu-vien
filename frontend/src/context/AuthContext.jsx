@@ -15,9 +15,10 @@ export function AuthProvider({ children }) {
     }
     meApi()
       .then((res) => setUser(res.data.user))
-      .catch(() => {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("user");
+      // token hết hạn (401) đã được client.js dọn; lỗi khác (vd 429, mất mạng) thì vẫn coi là đang đăng nhập
+      // theo thông tin đã lưu, không đẩy người dùng về trang đăng nhập (quyền vẫn do máy chủ kiểm tra)
+      .catch((e) => {
+        if (e.response?.status !== 401) setUser(JSON.parse(localStorage.getItem("user") || "null"));
       })
       .finally(() => setLoading(false));
   }, []);

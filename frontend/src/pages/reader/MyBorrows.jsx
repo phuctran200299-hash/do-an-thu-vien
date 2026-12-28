@@ -4,6 +4,8 @@ import { cancelBorrowApi, getMyBorrowsApi } from "../../api/borrows";
 import { payBorrowApi, renewBorrowApi } from "../../api/payments";
 import StatusBadge from "../../components/StatusBadge";
 import { useDialog } from "../../context/DialogContext";
+import { Pagination } from "../../components/admin/ui";
+import { fmtDate } from "../../components/admin/format";
 
 const TABS = [
   { value: "", label: "Tất cả" },
@@ -15,21 +17,23 @@ const TABS = [
 ];
 
 export default function MyBorrows() {
-  const { notify } = useDialog();
+  const { notify, confirm } = useDialog();
+  const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const load = () => {
     setLoading(true);
-    getMyBorrowsApi({ status })
+    getMyBorrowsApi({ status, page })
       .then((res) => setData(res.data))
       .finally(() => setLoading(false));
   };
 
-  useEffect(load, [status]);
+  useEffect(load, [status, page]);
 
   const handleCancel = async (id) => {
+    if (!(await confirm("Huỷ yêu cầu mượn này?", { title: "Huỷ yêu cầu", confirmLabel: "Huỷ yêu cầu", danger: true }))) return;
     try {
       await cancelBorrowApi(id);
       load();
@@ -67,7 +71,10 @@ export default function MyBorrows() {
         {TABS.map((t) => (
           <button
             key={t.value}
-            onClick={() => setStatus(t.value)}
+            onClick={() => {
+              setStatus(t.value);
+              setPage(1);
+            }}
             className={`rounded-full px-3 py-1.5 text-sm ${
               status === t.value ? "bg-primary-600 text-white" : "bg-white border text-gray-600 hover:bg-gray-50"
             }`}
@@ -105,9 +112,9 @@ export default function MyBorrows() {
                       </Link>
                       {r.renewed_count > 0 && <p className="text-xs text-gray-400">Đã gia hạn {r.renewed_count} lần</p>}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">{r.borrow_date?.slice(0, 10)}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{r.due_date?.slice(0, 10)}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{r.return_date ? r.return_date.slice(0, 10) : "-"}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{fmtDate(r.borrow_date)}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{fmtDate(r.due_date)}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{fmtDate(r.return_date)}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={r.status} />
                     </td>
@@ -153,6 +160,7 @@ export default function MyBorrows() {
               )}
             </tbody>
           </table>
+          <Pagination meta={data} onChange={setPage} />
         </div>
       )}
     </div>

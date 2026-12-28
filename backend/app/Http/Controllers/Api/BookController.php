@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
+use App\Models\Fine;
 use App\Models\Reservation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,8 @@ class BookController extends Controller
      */
     public function index(Request $request)
     {
+        Reservation::syncQueue();
+
         $query = Book::query()->with(['category', 'authors']);
 
         if ($request->filled('q')) {
@@ -45,7 +48,7 @@ class BookController extends Controller
             $query->orderBy($sort, $direction === 'asc' ? 'asc' : 'desc');
         }
 
-        $perPage = min((int) $request->input('per_page', 12), 50);
+        $perPage = min(max((int) $request->input('per_page', 12), 1), 50);
 
         return response()->json($query->paginate($perPage));
     }
@@ -55,6 +58,8 @@ class BookController extends Controller
      */
     public function featured()
     {
+        Reservation::syncQueue();
+
         $newest = Book::with(['category', 'authors'])->orderByDesc('created_at')->limit(10)->get();
 
         $mostBorrowed = Book::withCount('borrowRecords')
@@ -88,13 +93,13 @@ class BookController extends Controller
      */
     public function show(Book $book)
     {
+        Reservation::syncQueue($book->id);
         $book->load(['category', 'authors', 'reviews.user']);
 
         // Hàng chờ đặt trước được ưu tiên: mỗi người đang chờ giữ một suất, nên số bản
         // người chưa đặt trước mượn được = số còn lại trừ số người đang xếp hàng
-        $waiting = $book->waitingReservationsCount();
-        $book->setAttribute('reserved_quantity', min($waiting, $book->available_quantity));
-        $book->setAttribute('borrowable_quantity', max(0, $book->available_quantity - $waiting));
+        $book->loadCount('waitingReservations'); // đếm lại, hàng chờ vừa được cập nhật ở trên
+        $book->setAttribute('reserved_quantity', min($book->waiting_reservations_count, $book->available_quantity));
 
         // Độc giả đang đăng nhập (route công khai nên lấy qua guard sanctum): cho biết lượt đặt trước của chính họ
         $myReservation = null;
@@ -108,12 +113,25 @@ class BookController extends Controller
                     'id' => $mine->id,
                     'status' => $mine->status,
                     'position' => $position,
-                    'can_borrow' => $position <= $book->available_quantity,
+                    'expires_at' => $mine->expires_at,
+                    'can_borrow' => $book->status === Book::STATUS_AVAILABLE && $position <= $book->available_quantity,
                 ];
             }
         }
 
         return response()->json(['book' => $book, 'my_reservation' => $myReservation]);
+    }
+
+    /**
+     * Ô tình trạng để trống gửi lên là null, trong khi cột không cho phép null: khi đó giữ nguyên / lấy mặc định.
+     */
+    private function fillBlankFields(array $data): array
+    {
+        if (array_key_exists('status', $data) && $data['status'] === null) {
+            unset($data['status']);
+        }
+
+        return $data;
     }
 
     /**
@@ -125,9 +143,9 @@ class BookController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'cover_image' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'quantity' => ['required', 'integer', 'min:0'],
-            'borrow_fee' => ['nullable', 'numeric', 'min:0'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'quantity' => ['required', 'integer', 'min:0', 'max:100000'],
+            'borrow_fee' => ['required', 'integer', 'min:0', 'max:10000000', 'multiple_of:1000'],
             'status' => ['nullable', 'in:available,unavailable,damaged'],
             'author_ids' => ['nullable', 'array'],
             'author_ids.*' => ['exists:authors,id'],
@@ -138,6 +156,7 @@ class BookController extends Controller
         }
 
         $data = $validator->validated();
+        $data = $this->fillBlankFields($data);
         $data['available_quantity'] = $data['quantity'];
 
         $book = DB::transaction(function () use ($data) {
@@ -158,12 +177,12 @@ class BookController extends Controller
     public function update(Request $request, Book $book)
     {
         $validator = Validator::make($request->all(), [
-            'title' => ['sometimes', 'string', 'max:255'],
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'cover_image' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'quantity' => ['sometimes', 'integer', 'min:0'],
-            'borrow_fee' => ['nullable', 'numeric', 'min:0'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'quantity' => ['sometimes', 'required', 'integer', 'min:0', 'max:100000'],
+            'borrow_fee' => ['sometimes', 'required', 'integer', 'min:0', 'max:10000000', 'multiple_of:1000'],
             'status' => ['nullable', 'in:available,unavailable,damaged'],
             'author_ids' => ['nullable', 'array'],
             'author_ids.*' => ['exists:authors,id'],
@@ -173,7 +192,13 @@ class BookController extends Controller
             return response()->json(['message' => 'Dữ liệu không hợp lệ.', 'errors' => $validator->errors()], 422);
         }
 
-        $data = $validator->validated();
+        $data = $this->fillBlankFields($validator->validated());
+
+        // không cho giảm tổng số lượng xuống dưới số bản độc giả đang giữ, nếu không khi trả lại sẽ vượt tổng
+        $onLoan = $book->quantity - $book->available_quantity;
+        if (isset($data['quantity']) && $data['quantity'] < $onLoan) {
+            return response()->json(['message' => "Không thể giảm số lượng xuống dưới {$onLoan} bản đang được mượn."], 422);
+        }
 
         DB::transaction(function () use ($data, $book) {
             // nếu tăng/giảm tổng số lượng, điều chỉnh available_quantity theo cùng độ chênh lệch
@@ -240,6 +265,15 @@ class BookController extends Controller
             return response()->json([
                 'message' => 'Không thể xoá sách đang có giao dịch mượn chưa hoàn tất. Hãy chuyển trạng thái sách sang "unavailable" thay vì xoá.',
             ], 422);
+        }
+
+        // xoá sách sẽ xoá theo lịch sử mượn, nên phải thu hết phí phạt trước
+        $hasUnpaidFine = Fine::where('status', Fine::STATUS_UNPAID)
+            ->whereHas('borrowRecord', fn ($q) => $q->where('book_id', $book->id))
+            ->exists();
+
+        if ($hasUnpaidFine) {
+            return response()->json(['message' => 'Không thể xoá sách còn khoản phí phạt chưa thu.'], 422);
         }
 
         $book->delete();

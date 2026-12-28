@@ -2,6 +2,7 @@ import { useState } from "react";
 import { changePasswordApi, updateProfileApi } from "../../api/auth";
 import { useAuth } from "../../context/AuthContext";
 import { useDialog } from "../../context/DialogContext";
+import PasswordInput from "../../components/PasswordInput";
 
 export default function MyAccount() {
   const { notify } = useDialog();
@@ -24,7 +25,7 @@ export default function MyAccount() {
       await refreshUser();
       notify("Cập nhật thông tin thành công.", "success");
     } catch (e2) {
-      notify(e2.response?.data?.message || "Không thể cập nhật thông tin.", "error");
+      notify(Object.values(e2.response?.data?.errors || {})[0]?.[0] || e2.response?.data?.message || "Không thể cập nhật thông tin.", "error");
     }
   };
 
@@ -35,7 +36,7 @@ export default function MyAccount() {
       notify("Đổi mật khẩu thành công.", "success");
       setPasswordForm({ current_password: "", new_password: "", new_password_confirmation: "" });
     } catch (e2) {
-      notify(e2.response?.data?.message || "Không thể đổi mật khẩu.", "error");
+      notify(Object.values(e2.response?.data?.errors || {})[0]?.[0] || e2.response?.data?.message || "Không thể đổi mật khẩu.", "error");
     }
   };
 
@@ -47,9 +48,10 @@ export default function MyAccount() {
         <h2 className="font-semibold text-gray-800">Thông tin cá nhân</h2>
 
         <div>
-          <label className="label">Họ và tên</label>
+          <label className="label">Họ và tên <span className="text-rose-500">*</span></label>
           <input
             className="input"
+            required
             value={profileForm.name}
             onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
           />
@@ -83,9 +85,8 @@ export default function MyAccount() {
         <h2 className="font-semibold text-gray-800">Đổi mật khẩu</h2>
 
         <div>
-          <label className="label">Mật khẩu hiện tại</label>
-          <input
-            type="password"
+          <label className="label">Mật khẩu hiện tại <span className="text-rose-500">*</span></label>
+          <PasswordInput
             className="input"
             required
             value={passwordForm.current_password}
@@ -93,9 +94,8 @@ export default function MyAccount() {
           />
         </div>
         <div>
-          <label className="label">Mật khẩu mới</label>
-          <input
-            type="password"
+          <label className="label">Mật khẩu mới <span className="text-rose-500">*</span></label>
+          <PasswordInput
             className="input"
             required
             minLength={6}
@@ -104,9 +104,8 @@ export default function MyAccount() {
           />
         </div>
         <div>
-          <label className="label">Nhập lại mật khẩu mới</label>
-          <input
-            type="password"
+          <label className="label">Nhập lại mật khẩu mới <span className="text-rose-500">*</span></label>
+          <PasswordInput
             className="input"
             required
             value={passwordForm.new_password_confirmation}

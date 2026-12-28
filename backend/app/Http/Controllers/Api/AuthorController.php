@@ -33,7 +33,8 @@ class AuthorController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:150'],
-            'biography' => ['nullable', 'string'],
+            'biography' => ['nullable', 'string', 'max:20000'],
+            'image' => ['nullable', 'string', 'max:255'],
         ]);
 
         if ($validator->fails()) {
@@ -50,7 +51,8 @@ class AuthorController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'name' => ['sometimes', 'string', 'max:150'],
-            'biography' => ['nullable', 'string'],
+            'biography' => ['nullable', 'string', 'max:20000'],
+            'image' => ['nullable', 'string', 'max:255'],
         ]);
 
         if ($validator->fails()) {

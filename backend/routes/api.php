@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StatisticsController;
+use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,7 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/favorites', [FavoriteController::class, 'index']);
         Route::post('/favorites', [FavoriteController::class, 'store']);
-        Route::delete('/favorites/{bookId}', [FavoriteController::class, 'destroy']);
+        Route::delete('/favorites/{bookId}', [FavoriteController::class, 'destroy'])->whereNumber('bookId');
 
         Route::post('/books/{book}/reviews', [ReviewController::class, 'store']);
         Route::delete('/books/{book}/reviews', [ReviewController::class, 'destroy']);
@@ -88,6 +89,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/fines/{fine}/mark-paid', [FineController::class, 'markPaid']);
 
         Route::get('/reservations', [ReservationController::class, 'index']);
+        Route::put('/reservations/{reservation}/lend', [ReservationController::class, 'lend']);
+        Route::put('/reservations/{reservation}/remove', [ReservationController::class, 'remove']);
 
         Route::get('/staff/users', [StaffController::class, 'searchUsers']);
         Route::get('/staff/users/{user}/borrow-history', [StaffController::class, 'userBorrowHistory']);
@@ -95,6 +98,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ----- Chỉ Admin (role: admin) -----
     Route::middleware('role:admin')->group(function () {
+        Route::post('/uploads/image', [UploadController::class, 'image']);
+
         Route::post('/books', [BookController::class, 'store']);
         Route::put('/books/{book}', [BookController::class, 'update']);
         Route::delete('/books/{book}', [BookController::class, 'destroy']);

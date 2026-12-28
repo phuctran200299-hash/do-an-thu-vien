@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../context/DialogContext";
+import PasswordInput from "../components/PasswordInput";
 
 export default function Register() {
   const { notify } = useDialog();
@@ -23,6 +24,7 @@ export default function Register() {
     setLoading(true);
     try {
       await register(form);
+      notify("Đăng ký thành công. Mời bạn đăng nhập.", "success");
       navigate("/dang-nhap");
     } catch (e2) {
       const errors = e2.response?.data?.errors;
@@ -72,7 +74,7 @@ export default function Register() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="label">Họ và tên</label>
+              <label className="label">Họ và tên <span className="text-rose-500">*</span></label>
               <input
                 required
                 className="input"
@@ -81,7 +83,7 @@ export default function Register() {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Email</label>
+              <label className="label">Email <span className="text-rose-500">*</span></label>
               <input
                 type="email"
                 required
@@ -99,9 +101,8 @@ export default function Register() {
               <input className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             </div>
             <div>
-              <label className="label">Mật khẩu</label>
-              <input
-                type="password"
+              <label className="label">Mật khẩu <span className="text-rose-500">*</span></label>
+              <PasswordInput
                 required
                 minLength={6}
                 className="input"
@@ -110,9 +111,8 @@ export default function Register() {
               />
             </div>
             <div>
-              <label className="label">Nhập lại mật khẩu</label>
-              <input
-                type="password"
+              <label className="label">Nhập lại mật khẩu <span className="text-rose-500">*</span></label>
+              <PasswordInput
                 required
                 className="input"
                 value={form.password_confirmation}

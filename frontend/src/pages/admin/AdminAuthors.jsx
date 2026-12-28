@@ -3,8 +3,9 @@ import { PenTool, Pencil, Trash2 } from "lucide-react";
 import { createAuthorApi, deleteAuthorApi, getAuthorsApi, updateAuthorApi } from "../../api/catalog";
 import { Alert, Avatar, DataTable, PageHeader, Pagination, Pill, SearchBox } from "../../components/admin/ui";
 import { useDialog } from "../../context/DialogContext";
+import ImagePicker from "../../components/ImagePicker";
 
-const EMPTY_FORM = { name: "", biography: "" };
+const EMPTY_FORM = { name: "", biography: "", image: "" };
 
 export default function AdminAuthors() {
   const { confirm } = useDialog();
@@ -14,6 +15,7 @@ export default function AdminAuthors() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
   const [alert, setAlert] = useState(null);
+  const [uploading, setUploading] = useState(false);
 
   const load = useCallback(() => {
     getAuthorsApi({ q: q || undefined, page, per_page: 12 }).then((res) => setAuthors(res.data));
@@ -37,13 +39,13 @@ export default function AdminAuthors() {
       resetForm();
       load();
     } catch (e2) {
-      setAlert({ tone: "error", message: e2.response?.data?.message || "Có lỗi xảy ra." });
+      setAlert({ tone: "error", message: Object.values(e2.response?.data?.errors || {})[0]?.[0] || e2.response?.data?.message || "Có lỗi xảy ra." });
     }
   };
 
   const handleEdit = (a) => {
     setEditingId(a.id);
-    setForm({ name: a.name, biography: a.biography || "" });
+    setForm({ name: a.name, biography: a.biography || "", image: a.image || "" });
   };
 
   const handleDelete = async (a) => {
@@ -78,8 +80,17 @@ export default function AdminAuthors() {
             <h2 className="font-bold text-gray-900">{editingId ? "Cập nhật tác giả" : "Thêm tác giả mới"}</h2>
             <p className="text-xs text-gray-500">{editingId ? "Đang chỉnh sửa thông tin tác giả đã chọn" : "Nhập tên và tiểu sử ngắn gọn"}</p>
           </div>
+          <div className="flex justify-center">
+            <ImagePicker
+              key={editingId ?? "new"}
+              className="h-24 w-24 rounded-full"
+              value={form.image}
+              onChange={(url) => setForm((f) => ({ ...f, image: url }))}
+              onBusyChange={setUploading}
+            />
+          </div>
           <div>
-            <label className="label">Tên tác giả *</label>
+            <label className="label">Tên tác giả <span className="text-rose-500">*</span></label>
             <input className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           <div>
@@ -87,7 +98,7 @@ export default function AdminAuthors() {
             <textarea className="input" rows={5} value={form.biography} onChange={(e) => setForm({ ...form, biography: e.target.value })} />
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="btn-primary flex-1">
+            <button type="submit" className="btn-primary flex-1" disabled={uploading}>
               {editingId ? "Lưu thay đổi" : "Thêm tác giả"}
             </button>
             {editingId && (
@@ -114,7 +125,11 @@ export default function AdminAuthors() {
             <tr key={a.id} className={editingId === a.id ? "!bg-primary-50" : ""}>
               <td>
                 <div className="flex items-start gap-3">
-                  <Avatar name={a.name} size={40} />
+                  {a.image ? (
+                    <img src={a.image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <Avatar name={a.name} size={40} />
+                  )}
                   <div className="min-w-0">
                     <p className="font-semibold text-gray-900">{a.name}</p>
                     <p className="line-clamp-2 max-w-xl text-xs text-gray-500">{a.biography || "Chưa có tiểu sử."}</p>

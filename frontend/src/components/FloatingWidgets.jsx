@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Bot, Send, Sparkles, X } from "lucide-react";
 import { aiSearchApi } from "../api/ai";
 import { CONTACT } from "../config";
+import { stockStatus } from "./stock";
 
 const STORAGE_KEY = "ai_chat_history";
 const SUGGESTIONS = ["Sách lập trình cho người mới", "Tiểu thuyết trinh thám hay", "Sách giúp quản lý tài chính", "Truyện thiếu nhi kinh điển"];
@@ -80,7 +81,7 @@ function ChatPanel({ onClose }) {
         cover: r.book.cover_image,
         author: r.book.authors?.map((a) => a.name).join(", "),
         reason: r.reason,
-        available: r.book.available_quantity > 0,
+        stock: stockStatus(r.book),
       }));
       setMessages((m) => [
         ...m,
@@ -164,8 +165,8 @@ function ChatPanel({ onClose }) {
                         <p className="line-clamp-1 text-sm font-semibold text-gray-900">{b.title}</p>
                         <p className="line-clamp-1 text-xs text-gray-500">{b.author}</p>
                         <p className="mt-0.5 line-clamp-1 text-[11px] text-primary-600">✨ {b.reason}</p>
-                        <span className={`mt-1 inline-block text-[10px] font-bold ${b.available ? "text-emerald-600" : "text-rose-500"}`}>
-                          {b.available ? "● Còn sách" : "● Hết sách - có thể đặt trước"}
+                        <span className={`mt-1 inline-block text-[10px] font-bold ${b.stock?.key === "in" ? "text-emerald-600" : "text-rose-500"}`}>
+                          {b.stock?.key === "in" ? "● Còn sách" : `● ${b.stock?.label || "Hết sách"} - có thể đặt trước`}
                         </span>
                       </div>
                     </Link>
@@ -237,8 +238,12 @@ export default function FloatingWidgets() {
 
   // lời mời chat xuất hiện sau vài giây, ẩn khi người dùng đã mở chat
   useEffect(() => {
-    const t = setTimeout(() => setHint(true), 4000);
-    return () => clearTimeout(t);
+    const show = setTimeout(() => setHint(true), 4000);
+    const hide = setTimeout(() => setHint(false), 12000); // tự ẩn để không che nội dung
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
   }, []);
 
   return (

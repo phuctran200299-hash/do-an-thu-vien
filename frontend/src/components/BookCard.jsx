@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import BookCover from "./BookCover";
+import { stockStatus } from "./stock";
 
 export default function BookCard({ book }) {
   const authors = book.authors?.map((a) => a.name).join(", ") || "Chưa rõ tác giả";
-  const outOfStock = book.available_quantity <= 0;
+  const stock = stockStatus(book);
+  const stockColor = { in: "bg-emerald-500/90", held: "bg-amber-500/90", out: "bg-red-500/90" }[stock.key];
 
   return (
     <Link
@@ -22,10 +24,8 @@ export default function BookCard({ book }) {
           <span className="badge absolute right-2 top-2 bg-gray-700/90 text-white shadow-soft">
             {book.status === "damaged" ? "Đang sửa chữa" : "Ngừng cung cấp"}
           </span>
-        ) : outOfStock ? (
-          <span className="badge absolute right-2 top-2 bg-red-500/90 text-white shadow-soft">Hết sách</span>
         ) : (
-          <span className="badge absolute right-2 top-2 bg-emerald-500/90 text-white shadow-soft">Còn sách</span>
+          <span className={`badge absolute right-2 top-2 text-white shadow-soft ${stockColor}`}>{stock.label}</span>
         )}
       </div>
 

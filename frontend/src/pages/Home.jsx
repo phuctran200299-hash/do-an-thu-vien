@@ -104,7 +104,7 @@ const FEATURES = [
   {
     icon: "🔔",
     title: "Đặt trước thông minh",
-    desc: "Sách hết vẫn có thể xếp hàng đặt trước, hệ thống tự thông báo ngay khi đến lượt bạn.",
+    desc: "Sách hết vẫn có thể xếp hàng đặt trước, theo dõi vị trí trong hàng chờ để mượn ngay khi đến lượt.",
     color: "from-sunset-400 to-sunset-500",
   },
   {

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 
 class BorrowController extends Controller
 {
-    private const MAX_ACTIVE_BORROWS = 5;
+    public const MAX_ACTIVE_BORROWS = 5;
 
     /**
      * UC08 - Độc giả gửi yêu cầu mượn sách.
@@ -49,6 +49,7 @@ class BorrowController extends Controller
             return response()->json(['message' => 'Bạn đã đạt giới hạn số sách được mượn/đang chờ xử lý cùng lúc.'], 422);
         }
 
+        Reservation::syncQueue((int) $request->book_id);
         $book = Book::findOrFail($request->book_id);
 
         if ($book->status !== Book::STATUS_AVAILABLE) {
@@ -167,6 +168,14 @@ class BorrowController extends Controller
     }
 
     /**
+     * Đọc phiếu mượn mới nhất và khoá dòng đó đến hết transaction, người đến sau phải đợi.
+     */
+    private function lockRecord(BorrowRecord $borrowRecord): BorrowRecord
+    {
+        return BorrowRecord::whereKey($borrowRecord->id)->lockForUpdate()->first();
+    }
+
+    /**
      * Lọc theo từ khoá: tên/email độc giả hoặc tên sách.
      */
     private function applyKeyword($query, Request $request): void
@@ -228,13 +237,24 @@ class BorrowController extends Controller
             return response()->json(['message' => 'Yêu cầu này không ở trạng thái chờ xác nhận.'], 422);
         }
 
+        if ($borrowRecord->book->status !== Book::STATUS_AVAILABLE) {
+            return response()->json(['message' => 'Sách đang ngừng cung cấp hoặc hư hỏng, không thể xác nhận cho mượn.'], 422);
+        }
+
         $unpaidExists = $borrowRecord->payments()->where('payment_status', '!=', Payment::STATUS_PAID)->exists();
         if ($unpaidExists) {
             return response()->json(['message' => 'Độc giả chưa thanh toán phí mượn, chưa thể xác nhận.'], 422);
         }
 
+        Reservation::syncQueue($borrowRecord->book_id);
+
         $result = DB::transaction(function () use ($borrowRecord, $request) {
             $book = Book::where('id', $borrowRecord->book_id)->lockForUpdate()->first();
+
+            // đọc lại sau khi khoá: tránh hai người cùng xác nhận một yêu cầu làm trừ kho hai lần
+            if ($borrowRecord->refresh()->status !== BorrowRecord::STATUS_PENDING) {
+                return null;
+            }
 
             // xét lại ngay lúc xác nhận: giữa lúc gửi yêu cầu và lúc duyệt, hàng chờ có thể đã thay đổi
             if ($book->borrowBlockReason($borrowRecord->user_id) !== null) {
@@ -261,7 +281,7 @@ class BorrowController extends Controller
         });
 
         if (! $result) {
-            return response()->json(['message' => 'Sách hiện không còn bản để xác nhận, hoặc đang dành cho độc giả đặt trước.'], 422);
+            return response()->json(['message' => 'Không thể xác nhận: yêu cầu đã được xử lý, sách không còn bản, hoặc đang dành cho độc giả đặt trước.'], 422);
         }
 
         return response()->json(['message' => 'Xác nhận yêu cầu mượn thành công.', 'borrow_record' => $result->load(['user', 'book'])]);
@@ -276,7 +296,12 @@ class BorrowController extends Controller
             return response()->json(['message' => 'Yêu cầu này không ở trạng thái chờ xác nhận.'], 422);
         }
 
-        DB::transaction(function () use ($borrowRecord, $request) {
+        $done = DB::transaction(function () use ($borrowRecord, $request) {
+            // khoá phiếu rồi kiểm tra lại: có thể người khác vừa duyệt/từ chối xong
+            if ($this->lockRecord($borrowRecord)->status !== BorrowRecord::STATUS_PENDING) {
+                return false;
+            }
+
             $borrowRecord->update([
                 'status' => BorrowRecord::STATUS_CANCELLED,
                 'confirmed_by' => $request->user()->id,
@@ -286,7 +311,13 @@ class BorrowController extends Controller
             // tránh để lại thanh toán "pending" mồ côi có thể bị thanh toán nhầm sau khi đã huỷ
             $borrowRecord->payments()->where('payment_status', '!=', Payment::STATUS_FAILED)
                 ->update(['payment_status' => Payment::STATUS_FAILED]);
+
+            return true;
         });
+
+        if (! $done) {
+            return response()->json(['message' => 'Phiếu này vừa được người khác xử lý.'], 422);
+        }
 
         return response()->json(['message' => 'Đã từ chối yêu cầu mượn.', 'borrow_record' => $borrowRecord->load(['user', 'book'])]);
     }
@@ -304,13 +335,24 @@ class BorrowController extends Controller
             return response()->json(['message' => 'Chỉ có thể huỷ yêu cầu đang ở trạng thái chờ xác nhận.'], 422);
         }
 
-        DB::transaction(function () use ($borrowRecord) {
+        $done = DB::transaction(function () use ($borrowRecord) {
+            // khoá phiếu rồi kiểm tra lại: nhân viên có thể vừa duyệt xong
+            if ($this->lockRecord($borrowRecord)->status !== BorrowRecord::STATUS_PENDING) {
+                return false;
+            }
+
             $borrowRecord->update(['status' => BorrowRecord::STATUS_CANCELLED]);
 
             // đóng mọi khoản thanh toán còn dang dở, tránh mồ côi thanh toán "pending"/"paid"
             $borrowRecord->payments()->where('payment_status', '!=', Payment::STATUS_FAILED)
                 ->update(['payment_status' => Payment::STATUS_FAILED]);
+
+            return true;
         });
+
+        if (! $done) {
+            return response()->json(['message' => 'Phiếu này vừa được người khác xử lý.'], 422);
+        }
 
         return response()->json(['message' => 'Đã huỷ yêu cầu mượn sách.']);
     }
@@ -335,6 +377,8 @@ class BorrowController extends Controller
         if ($borrowRecord->renewed_count >= BorrowRecord::MAX_RENEWALS) {
             return response()->json(['message' => 'Bạn đã sử dụng hết số lần gia hạn cho phép (tối đa '.BorrowRecord::MAX_RENEWALS.' lần).'], 422);
         }
+
+        Reservation::syncQueue($borrowRecord->book_id);
 
         $hasWaitingReservation = Reservation::where('book_id', $borrowRecord->book_id)
             ->where('status', Reservation::STATUS_WAITING)
@@ -367,9 +411,15 @@ class BorrowController extends Controller
         }
 
         $fine = DB::transaction(function () use ($borrowRecord) {
+            // khoá phiếu rồi kiểm tra lại: nếu người khác vừa nhận trả thì không cộng kho lần nữa
+            $status = $this->lockRecord($borrowRecord)->status;
+            if (! in_array($status, [BorrowRecord::STATUS_BORROWED, BorrowRecord::STATUS_OVERDUE], true)) {
+                return false;
+            }
+
             Book::where('id', $borrowRecord->book_id)->lockForUpdate()->increment('available_quantity');
 
-            $wasOverdue = $borrowRecord->status === BorrowRecord::STATUS_OVERDUE;
+            $wasOverdue = $status === BorrowRecord::STATUS_OVERDUE;
             $today = now()->toDateString();
 
             $borrowRecord->update([
@@ -390,6 +440,10 @@ class BorrowController extends Controller
 
             return $fine;
         });
+
+        if ($fine === false) {
+            return response()->json(['message' => 'Phiếu này vừa được người khác xử lý.'], 422);
+        }
 
         return response()->json([
             'message' => $fine

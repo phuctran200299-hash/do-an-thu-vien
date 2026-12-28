@@ -117,7 +117,7 @@ export function Tabs({ tabs, value, onChange }) {
 
 export function SearchBox({ value, onChange, placeholder = "Tìm kiếm..." }) {
   return (
-    <div className="relative w-full max-w-sm">
+    <div className="relative w-full sm:w-80">
       <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
       <input className="input !rounded-xl pl-10" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
@@ -176,6 +176,12 @@ export function DataTable({ head, loading, empty = "Không có dữ liệu.", co
 
 /** Phân trang theo đối tượng paginate của Laravel (current_page, last_page, from, to, total). */
 export function Pagination({ meta, onChange }) {
+  // xử lý xong dòng cuối của trang cuối thì trang đó không còn nữa: lùi về trang cuối hiện có
+  const overflow = meta && meta.current_page > meta.last_page ? meta.last_page : null;
+  useEffect(() => {
+    if (overflow) onChange(overflow);
+  }, [overflow, onChange]);
+
   if (!meta || meta.last_page <= 1) {
     return meta?.total ? (
       <div className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500">Tổng cộng {meta.total} bản ghi</div>

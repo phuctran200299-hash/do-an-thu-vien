@@ -54,6 +54,7 @@ class HomeController extends Controller
             ->map(fn (Author $author) => [
                 'id' => $author->id,
                 'name' => $author->name,
+                'image' => $author->image,
                 'biography' => Str::limit((string) $author->biography, 110),
                 'books_count' => $author->books_count,
                 'top_book' => $author->books->first()?->only(['id', 'title', 'cover_image']),

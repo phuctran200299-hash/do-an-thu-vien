@@ -53,6 +53,14 @@ export default function AdminCategories() {
   };
 
   const handleDelete = async (c) => {
+    // nút vẫn bấm được để người dùng biết vì sao không xoá được, thay vì chỉ bị làm mờ
+    if (c.books_count > 0) {
+      setAlert({
+        tone: "info",
+        message: `Thể loại "${c.name}" đang có ${c.books_count} đầu sách nên chưa thể xoá. Hãy vào Quản lý sách, chuyển các sách này sang thể loại khác rồi xoá.`,
+      });
+      return;
+    }
     if (!(await confirm(`Xoá thể loại "${c.name}"?`, { title: "Xoá thể loại", confirmLabel: "Xoá", danger: true }))) return;
     try {
       const res = await deleteCategoryApi(c.id);
@@ -71,7 +79,7 @@ export default function AdminCategories() {
 
       <form onSubmit={handleSubmit} className="card mb-6 grid grid-cols-1 items-end gap-3 p-5 md:grid-cols-[1fr_2fr_auto]">
         <div>
-          <label className="label">{editingId ? "Sửa tên thể loại" : "Tên thể loại mới"} *</label>
+          <label className="label">{editingId ? "Sửa tên thể loại" : "Tên thể loại mới"} <span className="text-rose-500">*</span></label>
           <input className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </div>
         <div>
@@ -116,7 +124,7 @@ export default function AdminCategories() {
               <button onClick={() => handleEdit(c)} className="act-primary">
                 <Pencil size={13} /> Sửa
               </button>
-              <button onClick={() => handleDelete(c)} className="act-danger" disabled={c.books_count > 0} title={c.books_count > 0 ? "Thể loại đang có sách" : "Xoá"}>
+              <button onClick={() => handleDelete(c)} className="act-danger" title={c.books_count > 0 ? "Thể loại đang có sách" : "Xoá"}>
                 <Trash2 size={13} /> Xoá
               </button>
             </div>

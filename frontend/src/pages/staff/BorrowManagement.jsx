@@ -71,6 +71,9 @@ export default function BorrowManagement() {
       loadCounts();
     } catch (e) {
       setAlert({ tone: "error", message: e.response?.data?.message || "Có lỗi xảy ra." });
+      // tải lại để không còn hiện nút cũ của phiếu người khác đã xử lý
+      load();
+      loadCounts();
     } finally {
       setBusyId(null);
     }

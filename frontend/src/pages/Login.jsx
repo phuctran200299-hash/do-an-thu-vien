@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../context/DialogContext";
+import PasswordInput from "../components/PasswordInput";
 
 export default function Login() {
   const { notify } = useDialog();
@@ -64,7 +65,7 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="label">Email</label>
+            <label className="label">Email <span className="text-rose-500">*</span></label>
             <input
               type="email"
               required
@@ -74,9 +75,8 @@ export default function Login() {
             />
           </div>
           <div>
-            <label className="label">Mật khẩu</label>
-            <input
-              type="password"
+            <label className="label">Mật khẩu <span className="text-rose-500">*</span></label>
+            <PasswordInput
               required
               className="input"
               value={form.password}

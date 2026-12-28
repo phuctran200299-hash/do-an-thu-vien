@@ -19,6 +19,8 @@ class StatisticsController extends Controller
      */
     public function index(Request $request)
     {
+        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
+
         $from = $request->filled('from') ? $request->date('from')->startOfDay() : now()->subDays(30)->startOfDay();
         $to = $request->filled('to') ? $request->date('to')->endOfDay() : now()->endOfDay();
 

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { BookCopy, Pencil, Plus, Star, Trash2, X } from "lucide-react";
+import { motion } from "framer-motion";
+import { BookCopy, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { createBookApi, deleteBookApi, getBooksApi, toggleFeaturedApi, updateBookApi } from "../../api/books";
 import { getAuthorsApi, getCategoriesApi } from "../../api/catalog";
 import { Alert, BookCell, DataTable, PageHeader, Pagination, Pill, SearchBox } from "../../components/admin/ui";
 import { money } from "../../components/admin/format";
 import { useDialog } from "../../context/DialogContext";
+import Modal from "../../components/Modal";
+import ImagePicker from "../../components/ImagePicker";
 
 const EMPTY_FORM = {
   title: "",
@@ -23,6 +25,24 @@ const STATUS = {
   unavailable: { label: "Ngừng cung cấp", tone: "gray" },
   damaged: { label: "Hư hỏng", tone: "red" },
 };
+
+// trả về câu báo lỗi, hoặc null nếu hợp lệ (quy tắc giống phía máy chủ)
+function quantityError(value) {
+  const v = String(value).trim();
+  if (v === "") return "Vui lòng nhập số lượng.";
+  if (!/^\d+$/.test(v)) return "Số lượng phải là số nguyên không âm.";
+  if (Number(v) > 100000) return "Số lượng tối đa 100.000 bản.";
+  return null;
+}
+
+function feeError(value) {
+  const v = String(value).trim();
+  if (v === "") return "Vui lòng nhập phí mượn (nhập 0 nếu miễn phí).";
+  if (!/^\d+$/.test(v)) return "Phí mượn chỉ nhập chữ số, không âm, không có dấu chấm hay phẩy.";
+  if (Number(v) > 10000000) return "Phí mượn tối đa 10.000.000đ.";
+  if (Number(v) % 1000 !== 0) return "Phí mượn phải là bội số của 1.000đ.";
+  return null;
+}
 
 function StockBar({ available, total }) {
   const pct = total > 0 ? Math.round((available / total) * 100) : 0;
@@ -52,6 +72,7 @@ export default function AdminBooks() {
   const [formError, setFormError] = useState(null);
   const [alert, setAlert] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [authorFilter, setAuthorFilter] = useState("");
 
   const loadBooks = useCallback(
@@ -79,12 +100,18 @@ export default function AdminBooks() {
   const openCreate = () => {
     setForm(EMPTY_FORM);
     setEditingId(null);
+    setFormError(null);
     setShowForm(true);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError(null);
+    // câu báo lỗi đã hiện ngay dưới ô sai, chỉ cần đưa con trỏ tới đó (ô có thể đang bị cuộn khuất)
+    if (quantityError(form.quantity) || feeError(form.borrow_fee)) {
+      e.target.querySelector('[aria-invalid="true"]')?.focus();
+      return;
+    }
     try {
       const payload = { ...form, category_id: form.category_id || null, cover_image: form.cover_image || null };
       const res = editingId ? await updateBookApi(editingId, payload) : await createBookApi(payload);
@@ -196,7 +223,7 @@ export default function AdminBooks() {
       >
         {(books?.data || []).map((b) => (
           <tr key={b.id}>
-            <td className="min-w-[260px]">
+            <td className="min-w-[220px]">
               <BookCell book={b} sub={b.authors?.map((a) => a.name).join(", ") || "Chưa rõ tác giả"} />
             </td>
             <td>{b.category ? <Pill tone="violet" dot={false}>{b.category.name}</Pill> : <span className="text-gray-300">—</span>}</td>
@@ -230,60 +257,39 @@ export default function AdminBooks() {
         ))}
       </DataTable>
 
-      {/* ============ Form thêm / sửa sách dạng bảng trượt ============ */}
-      <AnimatePresence>
-        {showForm && (
+      {/* ============ Form thêm / sửa sách ============ */}
+      <Modal
+        open={showForm}
+        onClose={closeForm}
+        onSubmit={handleSubmit}
+        size="max-w-2xl"
+        title={editingId ? "Cập nhật sách" : "Thêm sách mới"}
+        subtitle={<>Các trường có dấu <span className="text-rose-500">*</span> là bắt buộc</>}
+        footer={
           <>
-            <motion.div
-              className="fixed inset-0 z-40 bg-gray-900/40 backdrop-blur-sm"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={closeForm}
-            />
-            <motion.form
-              onSubmit={handleSubmit}
-              className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col bg-white shadow-2xl"
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", stiffness: 340, damping: 36 }}
-            >
-              <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-                <div>
-                  <h2 className="text-lg font-bold text-gray-900">{editingId ? "Cập nhật sách" : "Thêm sách mới"}</h2>
-                  <p className="text-xs text-gray-500">Các trường có dấu * là bắt buộc</p>
-                </div>
-                <button type="button" onClick={closeForm} className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700">
-                  <X size={20} />
-                </button>
-              </div>
+            <button type="button" className="btn-outline" onClick={closeForm}>
+              Huỷ
+            </button>
+            <button type="submit" className="btn-primary" disabled={uploading}>
+              {editingId ? "Lưu thay đổi" : "Thêm sách"}
+            </button>
+          </>
+        }
+      >
+        {formError && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{formError}</p>}
 
-              <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                {formError && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{formError}</p>}
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+          <ImagePicker value={form.cover_image} onChange={(url) => setForm((f) => ({ ...f, cover_image: url }))} onBusyChange={setUploading} />
+          <div className="w-full flex-1 space-y-4">
+            <div>
+              <label className="label">Tên sách <span className="text-rose-500">*</span></label>
+              <input className="input" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            </div>
+            <p className="text-xs text-gray-500">Bấm vào khung ảnh để chọn ảnh bìa từ máy (JPG, PNG, WEBP, tối đa 2MB).</p>
+          </div>
+        </div>
 
-                <div className="flex gap-4">
-                  <div className="h-36 w-24 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-primary-100 to-accent-100 shadow-card ring-1 ring-black/5">
-                    {form.cover_image && <img src={form.cover_image} alt="" className="h-full w-full object-cover" />}
-                  </div>
-                  <div className="flex-1 space-y-3">
-                    <div>
-                      <label className="label">Tên sách *</label>
-                      <input className="input" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-                    </div>
-                    <div>
-                      <label className="label">Ảnh bìa (URL)</label>
-                      <input
-                        className="input"
-                        placeholder="https://..."
-                        value={form.cover_image}
-                        onChange={(e) => setForm({ ...form, cover_image: e.target.value })}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="label">Thể loại</label>
                     <select className="input" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })}>
@@ -304,26 +310,32 @@ export default function AdminBooks() {
                     </select>
                   </div>
                   <div>
-                    <label className="label">Số lượng *</label>
+                    <label className="label">Số lượng <span className="text-rose-500">*</span></label>
                     <input
-                      type="number"
-                      min={0}
+                      inputMode="numeric"
                       className="input"
-                      required
+                      aria-required="true"
+                      aria-invalid={Boolean(quantityError(form.quantity))}
                       value={form.quantity}
-                      onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })}
+                      onChange={(e) => setForm({ ...form, quantity: e.target.value })}
                     />
+                    {quantityError(form.quantity) && <p className="mt-1 text-xs text-rose-600">{quantityError(form.quantity)}</p>}
                   </div>
                   <div>
-                    <label className="label">Phí mượn (đ)</label>
+                    <label className="label">Phí mượn (đ) <span className="text-rose-500">*</span></label>
                     <input
-                      type="number"
-                      min={0}
-                      step={1000}
+                      inputMode="numeric"
                       className="input"
+                      aria-required="true"
+                      aria-invalid={Boolean(feeError(form.borrow_fee))}
                       value={form.borrow_fee}
-                      onChange={(e) => setForm({ ...form, borrow_fee: Number(e.target.value) })}
+                      onChange={(e) => setForm({ ...form, borrow_fee: e.target.value })}
                     />
+                    {feeError(form.borrow_fee) ? (
+                      <p className="mt-1 text-xs text-rose-600">{feeError(form.borrow_fee)}</p>
+                    ) : (
+                      <p className="mt-1 text-xs text-gray-500">{Number(form.borrow_fee) > 0 ? money(form.borrow_fee) : "Miễn phí"}</p>
+                    )}
                   </div>
                 </div>
 
@@ -337,7 +349,7 @@ export default function AdminBooks() {
                     Tác giả <span className="font-normal text-gray-400">(đã chọn {form.author_ids.length})</span>
                   </label>
                   <input className="input mb-2" placeholder="Lọc tác giả..." value={authorFilter} onChange={(e) => setAuthorFilter(e.target.value)} />
-                  <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto rounded-xl border border-gray-100 p-2">
+                  <div className="flex max-h-36 flex-wrap gap-2 overflow-y-auto rounded-xl border border-gray-100 p-2">
                     {visibleAuthors.map((a) => (
                       <button
                         type="button"
@@ -354,20 +366,7 @@ export default function AdminBooks() {
                     ))}
                   </div>
                 </div>
-              </div>
-
-              <div className="flex justify-end gap-2 border-t border-gray-100 px-6 py-4">
-                <button type="button" className="btn-outline" onClick={closeForm}>
-                  Huỷ
-                </button>
-                <button type="submit" className="btn-primary">
-                  {editingId ? "Lưu thay đổi" : "Thêm sách"}
-                </button>
-              </div>
-            </motion.form>
-          </>
-        )}
-      </AnimatePresence>
+      </Modal>
     </div>
   );
 }

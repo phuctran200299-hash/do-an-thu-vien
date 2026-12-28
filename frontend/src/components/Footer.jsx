@@ -39,7 +39,7 @@ export default function Footer() {
     <footer className="relative mt-16 overflow-hidden border-t border-gray-100 bg-gradient-to-b from-white to-gray-50">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary-500 via-accent-500 to-sunset-500" />
 
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-6">
         <div className="sm:col-span-2 lg:col-span-2">
           <Link to="/" className="flex items-center gap-2.5 text-lg font-extrabold text-gray-900">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-accent-500 text-lg shadow-soft">

@@ -106,7 +106,7 @@ class CatalogTest extends ApiTestCase
         $author = Author::create(['name' => 'Tô Hoài']);
 
         $id = $this->postJson('/api/books', [
-            'title' => 'Dế Mèn', 'quantity' => 4, 'author_ids' => [$author->id],
+            'title' => 'Dế Mèn', 'quantity' => 4, 'borrow_fee' => 0, 'author_ids' => [$author->id],
         ])->assertCreated()->assertJsonPath('book.available_quantity', 4)->json('book.id');
 
         $this->putJson("/api/books/{$id}", ['quantity' => 6])->assertOk()

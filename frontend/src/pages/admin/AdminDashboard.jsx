@@ -69,7 +69,7 @@ export default function AdminDashboard() {
   const [aiLogs, setAiLogs] = useState(null);
 
   useEffect(() => {
-    const from = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
+    const from = new Date(Date.now() - (days - 1) * 86400000).toLocaleDateString("en-CA");
     getStatisticsApi({ from }).then((res) => setStats(res.data));
   }, [days]);
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Bot, ChevronLeft, ChevronRight, Sparkles, Star } from "lucide-react";
+import { stockStatus } from "./stock";
 
 const AUTOPLAY_MS = 6000;
 const AI_SAMPLES = ["Sách giúp quản lý tài chính", "Tiểu thuyết trinh thám hay", "Sách lập trình cho người mới"];
@@ -70,7 +71,8 @@ function IntroSlide({ stats, covers }) {
 
 function BookSlide({ book }) {
   const authors = book.authors?.map((a) => a.name).join(", ");
-  const inStock = book.available_quantity > 0;
+  const stock = stockStatus(book);
+  const inStock = stock.key === "in";
   return (
     <div className="relative h-full overflow-hidden bg-gray-900">
       <img src={book.cover_image} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-2xl" />
@@ -90,7 +92,7 @@ function BookSlide({ book }) {
             </span>
             <span className="text-white/30">•</span>
             <span className={inStock ? "font-semibold text-emerald-300" : "font-semibold text-rose-300"}>
-              {inStock ? `Còn ${book.available_quantity} bản` : "Hết sách - nhận đặt trước"}
+              {inStock ? `Còn ${stock.count} bản` : `${stock.label} - nhận đặt trước`}
             </span>
             <span className="text-white/30">•</span>
             <span className="font-semibold text-white/80">

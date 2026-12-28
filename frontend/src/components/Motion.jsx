@@ -8,8 +8,9 @@ export function PageTransition({ children }) {
   return (
     <motion.div
       key={pathname}
-      initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      // không dùng filter ở đây: filter (kể cả blur(0px)) khiến các lớp "fixed" bên trong bị nhốt trong khung này
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}

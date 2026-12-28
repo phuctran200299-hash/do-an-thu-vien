@@ -161,10 +161,10 @@ export function AuthorStrip({ authors }) {
               className="card-hover group flex h-full gap-3 p-4"
             >
               <div className="h-24 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-100 shadow-md">
-                {a.top_book?.cover_image ? (
+                {a.image || a.top_book?.cover_image ? (
                   <img
-                    src={a.top_book.cover_image}
-                    alt={a.top_book.title}
+                    src={a.image || a.top_book.cover_image}
+                    alt={a.image ? a.name : a.top_book.title}
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                   />

@@ -35,7 +35,7 @@ export default function BookList() {
   useEffect(() => {
     setLoading(true);
     const [sortField, direction] = sort ? sort.split(":") : [];
-    getBooksApi({ q, category_id: categoryId, author_id: authorId || undefined, status, page, sort: sortField, direction })
+    getBooksApi({ q, category_id: categoryId, author_id: authorId || undefined, status, page, per_page: 20, sort: sortField, direction })
       .then((res) => setBooks(res.data))
       .finally(() => setLoading(false));
   }, [q, categoryId, authorId, status, page, sort]);
@@ -60,7 +60,7 @@ export default function BookList() {
     q && { key: "q", label: `"${q}"` },
     categoryId && { key: "category_id", label: categories.find((c) => String(c.id) === categoryId)?.name },
     authorId && { key: "author_id", label: `Tác giả: ${authorName || "#" + authorId}` },
-    status && { key: "status", label: status === "available" ? "Còn sách" : "Ngừng cung cấp" },
+    status && { key: "status", label: status === "available" ? "Đang cung cấp" : "Ngừng cung cấp" },
   ].filter(Boolean);
 
   return (
@@ -72,11 +72,12 @@ export default function BookList() {
         <div className="relative sm:col-span-2">
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
           <input
+            key={q}
             className="input pl-9"
             placeholder="Tìm theo tên sách, tác giả..."
             defaultValue={q}
             onKeyDown={(e) => e.key === "Enter" && updateParam("q", e.currentTarget.value)}
-            onBlur={(e) => updateParam("q", e.currentTarget.value)}
+            onBlur={(e) => e.currentTarget.value !== q && updateParam("q", e.currentTarget.value)}
           />
         </div>
         <select className="input" value={categoryId} onChange={(e) => updateParam("category_id", e.target.value)}>
@@ -89,7 +90,7 @@ export default function BookList() {
         </select>
         <select className="input" value={status} onChange={(e) => updateParam("status", e.target.value)}>
           <option value="">Tất cả trạng thái</option>
-          <option value="available">Còn sách</option>
+          <option value="available">Đang cung cấp</option>
           <option value="unavailable">Ngừng cung cấp</option>
         </select>
         <select className="input" value={sort} onChange={(e) => updateParam("sort", e.target.value)}>
@@ -135,7 +136,7 @@ export default function BookList() {
           ) : (
             <AnimatePresence mode="wait">
               <motion.div
-                key={`${q}-${categoryId}-${status}-${page}-${sort}`}
+                key={`${q}-${categoryId}-${authorId}-${status}-${page}-${sort}`}
                 className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
                 variants={container}
                 initial="hidden"
